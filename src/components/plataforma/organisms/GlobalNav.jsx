@@ -1,23 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function GlobalNav({ simplificado = false }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { user } = useAuth();
 
   const isActive = (path) => pathname.includes(path);
-
-  const handleLogout = async () => {
-    await signOut(auth);
-    router.push("/login");
-  };
-
   const initial = user?.displayName?.[0] || user?.email?.[0]?.toUpperCase() || "U";
 
   return (
@@ -28,58 +19,70 @@ export default function GlobalNav({ simplificado = false }) {
       borderBottom: "1px solid var(--color-border-default)",
       position: "sticky", top: 0, zIndex: 100,
     }}>
-      <div>
+      {/* Esquerda: Logo */}
+      <div style={{ flex: 1 }}>
         <Link href="/app/dashboard" style={{ textDecoration: "none" }}>
-          <h2 style={{ color: "var(--color-interactive-accent)", fontWeight: 700, fontSize: "20px", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--font-family-heading)", color: "var(--color-interactive-accent)", fontWeight: 800, fontSize: "18px", margin: 0, letterSpacing: "-0.03em" }}>
             LÚMINA
           </h2>
         </Link>
       </div>
 
+      {/* Centro: Navegação */}
       {!simplificado && (
-        <nav style={{ display: "flex", gap: "24px" }}>
+        <nav style={{ display: "flex", gap: "32px", height: "100%", alignItems: "center", justifyContent: "center", flex: 1 }}>
           {[
             { href: "/app/dashboard", label: "Dashboard" },
             { href: "/app/cursos", label: "Cursos" },
-          ].map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              style={{
-                textDecoration: "none",
-                color: isActive(href) ? "var(--color-interactive-accent)" : "var(--color-text-subtle)",
-                fontWeight: isActive(href) ? 600 : 400,
-                fontSize: "15px",
-                transition: "color 0.2s",
-              }}
-            >
-              {label}
-            </Link>
-          ))}
+          ].map(({ href, label }) => {
+            const active = isActive(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  height: "100%",
+                  textDecoration: "none",
+                  color: active ? "var(--color-interactive-accent)" : "var(--color-text-subtle)",
+                  fontWeight: 500,
+                  fontSize: "14px",
+                  transition: "color 0.2s",
+                }}
+              >
+                {label}
+                {active && (
+                  <span style={{
+                    position: "absolute",
+                    bottom: 0, left: 0, right: 0,
+                    height: "2px",
+                    backgroundColor: "var(--color-interactive-accent)",
+                    borderRadius: "2px 2px 0 0"
+                  }} />
+                )}
+              </Link>
+            );
+          })}
         </nav>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        <button
-          onClick={handleLogout}
-          style={{
-            background: "none", border: "1px solid var(--color-border-default)",
-            borderRadius: "var(--border-radius-medium)",
-            color: "var(--color-text-subtle)", padding: "6px 12px",
-            fontSize: "13px", cursor: "pointer",
-          }}
-        >
-          Sair
-        </button>
+      {/* Direita: Avatar */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flex: 1 }}>
         <Link href="/app/perfil" style={{ textDecoration: "none" }}>
           <div style={{
-            width: "36px", height: "36px",
+            width: "34px", height: "34px",
             borderRadius: "50%",
             backgroundColor: "var(--color-interactive-accent)",
             display: "flex", alignItems: "center", justifyContent: "center",
-            color: "#fff", fontWeight: 700, fontSize: "15px",
+            color: "#fff", fontWeight: 600, fontSize: "14px",
             cursor: "pointer",
-          }}>
+            transition: "transform 0.2s",
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.transform = "scale(1.05)"}
+          onMouseLeave={(e) => e.currentTarget.style.transform = "scale(1)"}
+          >
             {initial}
           </div>
         </Link>

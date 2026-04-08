@@ -78,7 +78,7 @@ const SecaoHeroi = ({
           {/* MUDANÇA AQUI: Botão "Nossas Soluções" estilizado */}
           <a
             href={linkCtaPrimario}
-            className="bg-[var(--cor-primaria-usr)] text-white px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-[0_0_15px_rgba(var(--cor-primaria-rgb),0.4)]"
+            className="bg-[var(--cor-primaria-usr)] text-white px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-colors duration-300 hover:bg-[var(--cor-interactive-accent-hover)]"
           >
             {textoCtaPrimario}
           </a>
@@ -87,14 +87,14 @@ const SecaoHeroi = ({
           {textoCtaSecundario && linkCtaSecundario && (
             <a
               href={linkCtaSecundario}
-              className="bg-[var(--fundo-escuro-principal)] text-[var(--cor-primaria-usr)] border-2 border-[var(--cor-primaria-usr)] px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-all duration-300 transform hover:scale-105 hover:bg-brand-primary/10"
+              className="bg-[var(--fundo-escuro-principal)] text-[var(--cor-primaria-usr)] border-2 border-[var(--cor-primaria-usr)] px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-colors duration-300 hover:bg-brand-primary/10"
             >
               {textoCtaSecundario}
             </a>
           )}
           <a
             href="/login"
-            className="bg-[var(--cor-primaria-usr)] text-white px-5 py-2 rounded-lg font-medium cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-[0_0_15px_rgba(var(--cor-primaria-rgb),0.4)]"
+            className="bg-[var(--cor-primaria-usr)] text-white px-5 py-2 rounded-lg font-medium cursor-pointer transition-colors duration-300 hover:bg-[var(--cor-interactive-accent-hover)]"
           >
             Acessar Plataforma
           </a>

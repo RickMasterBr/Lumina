@@ -32,13 +32,12 @@ export default function AdminSidebar() {
         <button
           onClick={() => router.push("/app/dashboard")}
           style={{
-            display: "block", margin: "0 12px 16px",
+            display: "block", margin: "0 12px 24px",
             padding: "8px 12px",
             backgroundColor: "transparent",
-            border: "1px solid var(--color-border-default)",
-            borderRadius: "var(--border-radius-medium)",
             color: "var(--color-text-subtle)",
-            fontSize: "13px", cursor: "pointer", textAlign: "left",
+            fontSize: "13px", fontWeight: 500, cursor: "pointer", textAlign: "left",
+            border: "none"
           }}
         >
           ← Voltar para o site
@@ -55,9 +54,9 @@ export default function AdminSidebar() {
                 padding: "12px 20px",
                 textDecoration: "none",
                 fontSize: "14px",
-                fontWeight: active ? 600 : 400,
+                fontWeight: active ? 600 : 500,
                 color: active ? "var(--color-interactive-accent)" : "var(--color-text-subtle)",
-                backgroundColor: active ? "rgba(111,66,193,0.1)" : "transparent",
+                backgroundColor: active ? "var(--color-interactive-accent-subtle)" : "transparent",
                 borderLeft: active ? "3px solid var(--color-interactive-accent)" : "3px solid transparent",
                 transition: "all 0.2s",
               }}

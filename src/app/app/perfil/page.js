@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
+import { db, auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function PerfilPage() {
@@ -34,6 +35,11 @@ export default function PerfilPage() {
     setPerfil((p) => ({ ...p, nome, bio }));
     setEditando(false);
     setSalvando(false);
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/login");
   };
 
   const initial = perfil?.nome?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U";
@@ -151,12 +157,31 @@ export default function PerfilPage() {
                 }}
               />
             ) : (
-              <p className="body-small" style={{ color: "var(--color-text-subtle)" }}>
-                {perfil?.bio || "Nenhuma bio adicionada ainda."}
+              <p className="body-small" style={{ color: "var(--color-text-subtle)", lineHeight: 1.5 }}>
+                {perfil?.bio || "Nenhuma biografia adicionada."}
               </p>
             )}
           </div>
         </div>
+
+        {/* Botão de Sair Global */}
+        <button
+          onClick={handleLogout}
+          style={{
+            marginTop: "16px",
+            width: "100%", padding: "12px",
+            backgroundColor: "transparent",
+            color: "var(--color-feedback-error)",
+            border: "1px solid var(--color-feedback-error)",
+            borderRadius: "var(--border-radius-large)",
+            cursor: "pointer", fontSize: "14px", fontWeight: 600,
+            transition: "all 0.2s"
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.1)"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+        >
+          Sair da conta
+        </button>
       </aside>
 
       {/* Conteúdo */}

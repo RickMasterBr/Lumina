@@ -6,7 +6,7 @@ export default function AppLayout({ children }) {
     <ProtectedRoute>
       <div style={{ minHeight: "100vh", backgroundColor: "var(--color-background-primary)", color: "var(--color-text-default)" }}>
         <GlobalNav />
-        <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "32px 24px" }}>
+        <main style={{ width: "100%", padding: "32px 40px", boxSizing: "border-box" }}>
           {children}
         </main>
       </div>

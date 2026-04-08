@@ -8,7 +8,7 @@ const CardDepoimento = ({ depoimento }) => {
 
   return (
     // EFEITO DE ZOOM: Adicionado 'transition-transform' e 'hover:scale-105'
-    <div className="bg-dark-card p-5 rounded-xl shadow-xl border border-dark-border h-full flex flex-col transition-transform duration-300 hover:scale-105">
+    <div className="bg-dark-card p-5 rounded-xl shadow-xl border border-dark-border h-full flex flex-col">
       <div className="flex-grow mb-4">
         <svg
           // Cor do ícone garantida como roxo

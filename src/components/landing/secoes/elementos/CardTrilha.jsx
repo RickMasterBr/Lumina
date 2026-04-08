@@ -8,7 +8,7 @@ const CardTrilha = ({ trilha }) => {
     : null;
 
   return (
-    <div className="card-borda-gradiente-animada container-brilho-card bg-dark-card p-4 rounded-xl shadow-xl flex flex-col items-center text-center h-full">
+    <div className="bg-dark-card border border-dark-border p-4 rounded-xl shadow-xl flex flex-col items-center text-center h-full">
       <div className="conteudo-brilho-card flex flex-col items-center text-center h-full w-full">
         {elementoIcone && (
           <div className="mb-3 p-3 bg-brand-primary/10 rounded-full inline-block ring-2 ring-brand-primary/30">

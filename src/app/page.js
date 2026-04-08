@@ -13,7 +13,6 @@ import SecaoEcossistemaFerramentas from "@/components/landing/secoes/SecaoEcossi
 import SecaoMontadorEstrategia from "@/components/landing/secoes/SecaoMontadorEstrategia";
 import SecaoClientes from "@/components/landing/secoes/SecaoClientes";
 import SecaoPodcast from "@/components/landing/secoes/SecaoPodcast";
-import SecaoDemoInterativa from "@/components/landing/secoes/SecaoDemoInterativa";
 import SecaoDepoimentos from "@/components/landing/secoes/SecaoDepoimentos";
 import SecaoCtaFinal from "@/components/landing/secoes/SecaoCtaFinal";
 import {
@@ -97,13 +96,6 @@ export default function Home() {
 
           <InvolucroSecao id="podcast" className="section-bg-transparent-darker">
             <SecaoPodcast dadosPodcast={DADOS_PODCAST} />
-          </InvolucroSecao>
-
-          <InvolucroSecao id="demo" className="section-bg-slate-transparent">
-            <SecaoDemoInterativa
-              titulo="Experimente a Lúmina Ao Vivo"
-              descricao="Veja nossa tecnologia em ação. Este espaço simula um elemento interativo que poderia demonstrar um produto ou um recurso chave dinamicamente."
-            />
           </InvolucroSecao>
 
           <InvolucroSecao id="depoimentos" className="section-bg-transparent">
