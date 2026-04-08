@@ -130,11 +130,6 @@ export default function LoginPage() {
           </Link>
         </div>
 
-        <div style={{ textAlign: "center", marginTop: "20px" }}>
-          <Link href="/app/admin" style={{ fontSize: "12px", color: "#555", textDecoration: "none" }}>
-            Acesso Admin
-          </Link>
-        </div>
       </div>
     </div>
   );

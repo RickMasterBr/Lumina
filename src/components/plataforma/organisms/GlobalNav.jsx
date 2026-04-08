@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 
 export default function GlobalNav({ simplificado = false }) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
 
   const isActive = (path) => pathname.includes(path);
   const initial = user?.displayName?.[0] || user?.email?.[0]?.toUpperCase() || "U";
@@ -34,6 +34,7 @@ export default function GlobalNav({ simplificado = false }) {
           {[
             { href: "/app/dashboard", label: "Dashboard" },
             { href: "/app/cursos", label: "Cursos" },
+            ...(role === "admin" ? [{ href: "/app/admin", label: "Administração" }] : []),
           ].map(({ href, label }) => {
             const active = isActive(href);
             return (
