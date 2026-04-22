@@ -13,9 +13,9 @@ const SecaoPilares = ({ titulo, pilares }) => {
         Nossos valores fundamentais que guiam cada projeto e iniciativa,
         combinando formação de ponta com transformação real.
       </p>
-      <div className="grid md:grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 gap-8">
         {pilares.map((pilar) => (
-          <div key={pilar.id} className="h-full">
+          <div key={pilar.id} className="h-auto">
             <CardPilar pilar={pilar} />
           </div>
         ))}

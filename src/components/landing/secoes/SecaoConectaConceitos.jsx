@@ -82,6 +82,36 @@ const SecaoConectaConceitos = ({ titulo, pares }) => {
     }
   };
 
+  // ---- Touch drag-and-drop support ----
+  const handleTouchStart = (e, idConceito) => {
+    setIdConceitoArrastado(idConceito);
+    e.currentTarget.classList.add("arrastando");
+  };
+
+  const handleTouchMove = (e) => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const zona = el?.closest("[data-id]");
+    // Highlight zona
+    document.querySelectorAll(".zona-soltar").forEach((z) => z.classList.remove("over"));
+    if (zona) zona.classList.add("over");
+  };
+
+  const handleTouchEnd = (e) => {
+    e.currentTarget.classList.remove("arrastando");
+    document.querySelectorAll(".zona-soltar").forEach((z) => z.classList.remove("over"));
+    const touch = e.changedTouches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const zona = el?.closest("[data-id]");
+    if (zona) {
+      const idDefinicao = zona.dataset.id;
+      lidarSoltar({ preventDefault: () => {}, currentTarget: zona }, idDefinicao);
+    } else {
+      setIdConceitoArrastado(null);
+    }
+  };
+
   const obterStatusCombinacaoDefinicao = (idDefinicao) => {
     const combinacao = combinados.find((m) => m.idDefinicao === idDefinicao);
     if (!combinacao) return null;
@@ -106,7 +136,7 @@ const SecaoConectaConceitos = ({ titulo, pares }) => {
         Arraste o conceito da esquerda para a definição correta à direita. Teste
         seus conhecimentos!
       </p>
-      <div className="grid md:grid-cols-2 gap-6 md:gap-8 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
         {/* Coluna de Conceitos */}
         <div className="space-y-3">
           <h3 className="text-xl sm:text-2xl font-semibold text-brand-primary mb-4 text-center text-transparent bg-clip-text bg-gradient-to-r from-[var(--cor-primaria-usr)] to-[var(--cor-secundaria-usr)]">
@@ -122,7 +152,9 @@ const SecaoConectaConceitos = ({ titulo, pares }) => {
                 draggable={!jaCombinado && !fimDeJogo}
                 onDragStart={(e) => lidarArrastarInicio(e, conceito.id)}
                 onDragEnd={lidarArrastarFim}
-                // MUDANÇA AQUI: Adicionado efeito de sombra roxa no hover com transição
+                onTouchStart={(e) => handleTouchStart(e, conceito.id)}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
                 className={`card-conceito bg-dark-card p-3 sm:p-4 rounded-lg shadow-md border border-dark-border text-sm text-light-text text-center transition-shadow duration-300 ${
                   jaCombinado
                     ? "combinado"

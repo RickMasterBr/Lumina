@@ -13,7 +13,7 @@ const Rodape = ({ nomeEmpresa }) => {
           <span className="text-brand-primary">Next.js</span>, e{" "}
           <span className="text-brand-primary">Tailwind CSS</span>.
         </p>
-        <div className="mt-4 space-x-4">
+        <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4">
           <a href="#" className="hover:text-brand-primary">
             Política de Privacidade
           </a>

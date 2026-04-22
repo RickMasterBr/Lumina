@@ -54,6 +54,7 @@ export default function AdminCursosPage() {
           borderRadius: "var(--border-radius-large)",
           overflow: "hidden",
         }}>
+          <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ borderBottom: "1px solid var(--color-border-default)" }}>
@@ -104,6 +105,7 @@ export default function AdminCursosPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

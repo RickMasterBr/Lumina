@@ -52,7 +52,7 @@ const SecaoHeroi = ({
   return (
     <section
       ref={refHeroi}
-      className="relative py-28 md:py-40 bg-dark-bg overflow-hidden"
+      className="relative py-16 md:py-28 bg-dark-bg overflow-hidden"
       style={estiloFundoDinamico}
     >
       <div className="absolute inset-0 opacity-10 animate-subtle-pulse z-0">
@@ -60,8 +60,8 @@ const SecaoHeroi = ({
         <div className="absolute bottom-1/4 right-1/4 w-72 h-72 bg-brand-secondary rounded-full filter blur-3xl"></div>
       </div>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-        <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold mb-8 animate-fade-in-up">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-[var(--cor-primaria-usr)]">
+        <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold mb-8 animate-fade-in-up">
+          <span style={{ color: "var(--texto-principal)" }}>
             {titulo}
           </span>
         </h1>
@@ -72,32 +72,26 @@ const SecaoHeroi = ({
           {subtitulo}
         </p>
         <div
-          className="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-6 animate-fade-in-up"
+          className="flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-6 animate-fade-in-up"
           style={{ animationDelay: "0.4s" }}
         >
-          {/* MUDANÇA AQUI: Botão "Nossas Soluções" estilizado */}
+          {/* Botão primário "Nossas Soluções" */}
           <a
             href={linkCtaPrimario}
-            className="bg-[var(--cor-primaria-usr)] text-white px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-colors duration-300 hover:bg-[var(--cor-interactive-accent-hover)]"
+            className="w-full sm:w-auto bg-[var(--cor-primaria-usr)] text-white px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-colors duration-300 hover:bg-[var(--cor-interactive-accent-hover)] text-center"
           >
             {textoCtaPrimario}
           </a>
 
-          {/* MUDANÇA AQUI: Botão "Conheça a Lúmina" estilizado */}
+          {/* Botão secundário "Conheça a Lúmina" */}
           {textoCtaSecundario && linkCtaSecundario && (
             <a
               href={linkCtaSecundario}
-              className="bg-[var(--fundo-escuro-principal)] text-[var(--cor-primaria-usr)] border-2 border-[var(--cor-primaria-usr)] px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-colors duration-300 hover:bg-brand-primary/10"
+              className="w-full sm:w-auto bg-[var(--fundo-escuro-principal)] text-[var(--cor-primaria-usr)] border-2 border-[var(--cor-primaria-usr)] px-8 py-3.5 rounded-lg font-semibold text-lg cursor-pointer transition-colors duration-300 hover:bg-brand-primary/10 text-center"
             >
               {textoCtaSecundario}
             </a>
           )}
-          <a
-            href="/login"
-            className="bg-[var(--cor-primaria-usr)] text-white px-5 py-2 rounded-lg font-medium cursor-pointer transition-colors duration-300 hover:bg-[var(--cor-interactive-accent-hover)]"
-          >
-            Acessar Plataforma
-          </a>
         </div>
       </div>
     </section>

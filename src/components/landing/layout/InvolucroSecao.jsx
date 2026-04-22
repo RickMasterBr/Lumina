@@ -12,7 +12,7 @@ const InvolucroSecao = ({ children, className, id, semPreenchimento }) => {
     <section
       ref={ref}
       id={id}
-      className={`${classesPreenchimento} ${className || ""} fade-in-scroll ${
+      className={`${classesPreenchimento} ${className || ""} fade-in-scroll overflow-x-hidden ${
         estaVisivel ? "is-visible" : ""
       }`}
     >

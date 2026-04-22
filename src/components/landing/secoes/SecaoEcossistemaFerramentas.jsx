@@ -11,9 +11,9 @@ const SecaoEcossistemaFerramentas = ({ titulo, ferramentas }) => {
         Exploramos um arsenal de metodologias e tecnologias para construir
         soluções digitais completas e inovadoras.
       </p>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {ferramentas.map((ferramenta) => (
-          <div key={ferramenta.id} className="h-full">
+          <div key={ferramenta.id} className="h-auto">
             <CardFerramenta ferramenta={ferramenta} />
           </div>
         ))}

@@ -32,7 +32,7 @@ const Cabecalho = ({ textoLogo, linksNavegacao }) => {
     <header
       className={`cabecalho-lumina ${
         paginaRolada ? "scrolled" : ""
-      } sticky top-0 z-50 bg-white shadow-sm transition-shadow duration-300`}
+      } sticky top-0 z-50 bg-dark-card backdrop-blur-md shadow-sm transition-shadow duration-300 overflow-x-hidden`}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between min-h-16 md:min-h-20 py-2">
@@ -111,7 +111,7 @@ const Cabecalho = ({ textoLogo, linksNavegacao }) => {
       {menuMobileAberto && (
         <div
           id="mobile-menu"
-          className="menu-mobile-lumina md:hidden absolute w-full bg-white border-t border-gray-200"
+          className="menu-mobile-lumina md:hidden absolute w-full bg-[var(--fundo-escuro-secundario)] backdrop-blur-md border-t border-dark-border"
         >
           <nav className="flex flex-col items-center space-y-6 py-6 px-4">
             {linksNavegacao.map((link) => (
@@ -119,7 +119,7 @@ const Cabecalho = ({ textoLogo, linksNavegacao }) => {
                 key={link.label}
                 href={link.href}
                 onClick={(e) => lidarCliqueLink(e, link.href)}
-                className="text-medium-text hover:text-[var(--cor-primaria-usr)] transition-colors duration-300 font-medium text-base cursor-pointer"
+                className="text-light-text hover:text-[var(--cor-primaria-usr)] transition-colors duration-300 font-medium text-base cursor-pointer"
               >
                 {link.label}
               </a>
@@ -127,7 +127,7 @@ const Cabecalho = ({ textoLogo, linksNavegacao }) => {
             <a
               href="#contato"
               onClick={(e) => lidarCliqueLink(e, "#contato")}
-              className="text-medium-text hover:text-[var(--cor-primaria-usr)] transition-colors duration-300 font-medium text-base cursor-pointer"
+              className="text-light-text hover:text-[var(--cor-primaria-usr)] transition-colors duration-300 font-medium text-base cursor-pointer"
             >
               Fale Conosco
             </a>

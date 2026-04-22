@@ -2,30 +2,85 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc, collectionGroup, query, where, getDocs } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 import { db, auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
+import CourseCard from "@/components/plataforma/organisms/CourseCard";
+import useMobile from "@/hooks/useMobile";
+
+const CAND_STATUS = {
+  pendente: { label: "Pendente", bg: "rgba(255,193,7,0.15)", color: "var(--color-feedback-warning)" },
+  aceito: { label: "Aceito", bg: "rgba(0,191,165,0.15)", color: "var(--color-feedback-success)" },
+  rejeitado: { label: "Rejeitado", bg: "rgba(255,255,255,0.08)", color: "var(--color-text-subtle)" },
+};
 
 export default function PerfilPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const isMobile = useMobile();
   const [perfil, setPerfil] = useState(null);
   const [editando, setEditando] = useState(false);
   const [nome, setNome] = useState("");
   const [bio, setBio] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [cursos, setCursos] = useState([]);
+  const [carregandoCursos, setCarregandoCursos] = useState(true);
+  const [candidaturas, setCandidaturas] = useState([]);
+  const [projetos, setProjetos] = useState({});
+  const [carregandoCandidaturas, setCarregandoCandidaturas] = useState(true);
 
   useEffect(() => {
     if (!user) return;
-    getDoc(doc(db, "usuarios", user.uid)).then((snap) => {
-      if (snap.exists()) {
-        const d = snap.data();
-        setPerfil(d);
-        setNome(d.nome || "");
-        setBio(d.bio || "");
+    async function carregar() {
+      const snap = await getDoc(doc(db, "usuarios", user.uid));
+      if (!snap.exists()) { setCarregandoCursos(false); return; }
+      const d = snap.data();
+      setPerfil(d);
+      setNome(d.nome || "");
+      setBio(d.bio || "");
+      const ids = d.cursosMatriculados || [];
+      if (!ids.length) { setCarregandoCursos(false); return; }
+      const resultados = await Promise.all(
+        ids.map((id) => getDoc(doc(db, "cursos", id)).then((s) => s.exists() ? { id: s.id, ...s.data() } : null))
+      );
+      setCursos(resultados.filter(Boolean));
+      setCarregandoCursos(false);
+    }
+    carregar();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    async function carregarCandidaturas() {
+      try {
+        // Requer índice collectionGroup em "candidaturas" no console Firebase
+        const q = query(collectionGroup(db, "candidaturas"), where("userId", "==", user.uid));
+        const snap = await getDocs(q);
+        const cands = snap.docs.map((d) => ({
+          id: d.id,
+          projetoId: d.ref.parent.parent.id,
+          ...d.data(),
+        }));
+        setCandidaturas(cands);
+
+        // Buscar títulos dos projetos únicos
+        const idsUnicos = [...new Set(cands.map((c) => c.projetoId))];
+        const projetosMap = {};
+        await Promise.all(
+          idsUnicos.map(async (pid) => {
+            const pSnap = await getDoc(doc(db, "projetos", pid));
+            if (pSnap.exists()) projetosMap[pid] = pSnap.data().titulo || pid;
+          })
+        );
+        setProjetos(projetosMap);
+      } catch {
+        setCandidaturas([]);
+      } finally {
+        setCarregandoCandidaturas(false);
       }
-    });
+    }
+    carregarCandidaturas();
   }, [user]);
 
   const handleSalvar = async () => {
@@ -45,7 +100,7 @@ export default function PerfilPage() {
   const initial = perfil?.nome?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U";
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "280px 1fr", gap: "32px" }}>
+    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "280px 1fr", gap: "32px" }}>
       {/* Coluna identidade */}
       <aside>
         <div style={{
@@ -73,7 +128,7 @@ export default function PerfilPage() {
                 backgroundColor: "var(--color-background-primary)",
                 border: "1px solid var(--color-border-default)",
                 borderRadius: "var(--border-radius-medium)",
-                color: "var(--color-text-default)", fontSize: "15px",
+                color: "var(--color-text-default)", fontSize: "16px",
                 textAlign: "center", outline: "none", boxSizing: "border-box",
               }}
             />
@@ -188,7 +243,11 @@ export default function PerfilPage() {
       <main>
         <h2 className="heading-2" style={{ color: "var(--color-text-default)", marginBottom: "24px" }}>Meus Cursos</h2>
 
-        {!perfil?.cursosMatriculados?.length ? (
+        {carregandoCursos ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
+            <div className="spinner" />
+          </div>
+        ) : cursos.length === 0 ? (
           <div style={{
             textAlign: "center", padding: "60px",
             backgroundColor: "var(--color-background-secondary)",
@@ -215,9 +274,86 @@ export default function PerfilPage() {
             </button>
           </div>
         ) : (
-          <p className="body-default" style={{ color: "var(--color-text-subtle)" }}>
-            {perfil.cursosMatriculados.length} curso{perfil.cursosMatriculados.length !== 1 ? "s" : ""} matriculado{perfil.cursosMatriculados.length !== 1 ? "s" : ""}.
-          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "20px" }}>
+            {cursos.map((curso) => (
+              <CourseCard
+                key={curso.id}
+                curso={curso}
+                onClick={() => router.push(`/app/curso/detalhes?id=${curso.id}`)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Minhas Candidaturas */}
+        <h2 className="heading-2" style={{ color: "var(--color-text-default)", marginBottom: "24px", marginTop: "40px" }}>Minhas Candidaturas</h2>
+
+        {carregandoCandidaturas ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
+            <div className="spinner" />
+          </div>
+        ) : candidaturas.length === 0 ? (
+          <div style={{
+            textAlign: "center", padding: "48px",
+            backgroundColor: "var(--color-background-secondary)",
+            border: "1px solid var(--color-border-default)",
+            borderRadius: "var(--border-radius-large)",
+          }}>
+            <p className="body-default" style={{ color: "var(--color-text-subtle)", marginBottom: "16px" }}>
+              Você ainda não se candidatou a nenhum projeto.
+            </p>
+            <button
+              onClick={() => router.push("/app/projetos")}
+              style={{
+                padding: "10px 24px",
+                backgroundColor: "var(--color-interactive-accent)",
+                color: "#fff", border: "none",
+                borderRadius: "var(--border-radius-pill)",
+                cursor: "pointer", fontSize: "14px", fontWeight: 600,
+              }}
+            >
+              Ver Projetos
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            {candidaturas.map((cand) => {
+              const cs = CAND_STATUS[cand.status] || CAND_STATUS.pendente;
+              return (
+                <div
+                  key={cand.id}
+                  style={{
+                    backgroundColor: "var(--color-background-secondary)",
+                    border: "1px solid var(--color-border-default)",
+                    borderRadius: "var(--border-radius-large)",
+                    padding: "16px 20px",
+                    display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px",
+                    cursor: "pointer",
+                  }}
+                  onClick={() => router.push(`/app/projetos/detalhes?id=${cand.projetoId}`)}
+                  onMouseEnter={(e) => e.currentTarget.style.borderColor = "var(--color-interactive-accent)"}
+                  onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--color-border-default)"}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ color: "var(--color-text-default)", fontWeight: 600, fontSize: "14px", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {projetos[cand.projetoId] || "Projeto"}
+                    </p>
+                    <p style={{ color: "var(--color-text-subtle)", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {cand.mensagem}
+                    </p>
+                  </div>
+                  <span style={{
+                    fontSize: "12px", fontWeight: 600, padding: "4px 12px",
+                    borderRadius: "var(--border-radius-pill)",
+                    backgroundColor: cs.bg, color: cs.color,
+                    whiteSpace: "nowrap", flexShrink: 0,
+                  }}>
+                    {cs.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </main>
     </div>

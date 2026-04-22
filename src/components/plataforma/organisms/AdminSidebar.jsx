@@ -6,13 +6,26 @@ import { usePathname, useRouter } from "next/navigation";
 const LINKS = [
   { href: "/app/admin", label: "Dashboard", exact: true },
   { href: "/app/admin/cursos", label: "Cursos" },
+  { href: "/app/admin/podcast", label: "Podcast" },
+  { href: "/app/admin/mentoria", label: "Mentoria", exact: true },
+  { href: "/app/admin/mentoria/solicitacoes", label: "Solicitações", sub: true },
+  { href: "/app/admin/projetos", label: "Projetos", exact: true },
+  { href: "/app/admin/projetos/candidaturas", label: "Candidaturas", sub: true },
 ];
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ onLinkClick }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const isActive = (href, exact) => exact ? pathname === href : pathname.startsWith(href) && !(pathname === "/app/admin");
+  const isActive = (href, exact) => {
+    if (exact) return pathname === href;
+    return pathname.startsWith(href) && !(pathname === "/app/admin");
+  };
+
+  const handleClick = (href) => {
+    if (onLinkClick) onLinkClick();
+    router.push(href);
+  };
 
   return (
     <aside style={{
@@ -30,7 +43,7 @@ export default function AdminSidebar() {
 
       <nav style={{ display: "flex", flexDirection: "column" }}>
         <button
-          onClick={() => router.push("/app/dashboard")}
+          onClick={() => handleClick("/app/dashboard")}
           style={{
             display: "block", margin: "0 12px 24px",
             padding: "8px 12px",
@@ -43,17 +56,18 @@ export default function AdminSidebar() {
           ← Voltar para o site
         </button>
 
-        {LINKS.map(({ href, label, exact }) => {
+        {LINKS.map(({ href, label, exact, sub }) => {
           const active = isActive(href, exact);
           return (
             <Link
               key={href}
               href={href}
+              onClick={onLinkClick}
               style={{
                 display: "block",
-                padding: "12px 20px",
+                padding: sub ? "9px 20px 9px 36px" : "12px 20px",
                 textDecoration: "none",
-                fontSize: "14px",
+                fontSize: sub ? "13px" : "14px",
                 fontWeight: active ? 600 : 500,
                 color: active ? "var(--color-interactive-accent)" : "var(--color-text-subtle)",
                 backgroundColor: active ? "var(--color-interactive-accent-subtle)" : "transparent",
@@ -61,7 +75,7 @@ export default function AdminSidebar() {
                 transition: "all 0.2s",
               }}
             >
-              {label}
+              {sub ? `↳ ${label}` : label}
             </Link>
           );
         })}

@@ -23,13 +23,13 @@ const SecaoPodcast = ({ dadosPodcast }) => {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="grid lg:grid-cols-5 gap-12 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-center">
         {/* Coluna da Imagem */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 flex justify-center">
           <img
             src={urlCapa}
             alt={`Capa do Podcast ${titulo}`}
-            className="rounded-xl shadow-2xl w-full h-auto object-contain aspect-square max-w-md mx-auto lg:max-w-none transform transition-all duration-500 hover:scale-105"
+            className="rounded-xl shadow-2xl w-full h-auto object-contain aspect-square max-w-xs lg:max-w-none mx-auto transform transition-all duration-500 hover:scale-105"
           />
         </div>
 

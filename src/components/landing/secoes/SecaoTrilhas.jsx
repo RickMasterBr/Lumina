@@ -12,9 +12,9 @@ const SecaoTrilhas = ({ titulo, trilhas }) => {
         Acesse conteúdos, ferramentas e templates através do nosso aplicativo e
         transforme seu conhecimento em ação.
       </p>
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {trilhas.map((trilha) => (
-          <div key={trilha.id} className="h-full">
+          <div key={trilha.id} className="h-auto">
             <CardTrilha trilha={trilha} />
           </div>
         ))}

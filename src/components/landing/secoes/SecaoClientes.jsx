@@ -12,9 +12,9 @@ const SecaoClientes = ({ titulo, clientes }) => {
         clientes-teste, aplicando conhecimentos de marketing digital para
         validar soluções e fortalecer suas presenças online.
       </p>
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {clientes.map((cliente) => (
-          <div key={cliente.id} className="h-full">
+          <div key={cliente.id} className="h-auto">
             <CardCliente cliente={cliente} />
           </div>
         ))}

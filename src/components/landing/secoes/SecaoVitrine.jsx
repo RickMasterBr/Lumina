@@ -7,7 +7,7 @@ import { IconeFaiscas as IconeCheck } from "@/constants";
 const SecaoVitrine = () => {
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
         <div className="lg:pr-8">
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--cor-primaria-usr)] to-[var(--cor-secundaria-usr)]">
@@ -51,7 +51,7 @@ const SecaoVitrine = () => {
             Explorar Trilhas
           </a>
         </div>
-        <div>
+        <div className="hidden lg:block">
           <EditorDeCodigoMock />
         </div>
       </div>

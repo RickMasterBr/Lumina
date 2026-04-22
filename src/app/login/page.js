@@ -34,7 +34,7 @@ export default function LoginPage() {
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "var(--color-background-primary)",
-      padding: "24px",
+      padding: "16px",
     }}>
       <div style={{
         backgroundColor: "var(--color-background-secondary)",
@@ -72,7 +72,7 @@ export default function LoginPage() {
                 border: "1px solid var(--color-border-default)",
                 borderRadius: "var(--border-radius-medium)",
                 color: "var(--color-text-default)",
-                fontSize: "15px",
+                fontSize: "16px",
                 outline: "none",
                 boxSizing: "border-box",
               }}
@@ -92,7 +92,7 @@ export default function LoginPage() {
                 border: "1px solid var(--color-border-default)",
                 borderRadius: "var(--border-radius-medium)",
                 color: "var(--color-text-default)",
-                fontSize: "15px",
+                fontSize: "16px",
                 outline: "none",
                 boxSizing: "border-box",
               }}

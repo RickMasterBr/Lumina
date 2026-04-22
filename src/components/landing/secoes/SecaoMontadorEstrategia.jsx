@@ -177,7 +177,7 @@ const SecaoMontadorEstrategia = ({ titulo }) => {
         )}
         <div
           className={`grid gap-4 ${
-            passoAtual.choices.length > 2 ? "md:grid-cols-2" : "md:grid-cols-1"
+            passoAtual.choices.length > 2 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
           }`}
         >
           {passoAtual.choices.map((escolha) => (
@@ -190,7 +190,7 @@ const SecaoMontadorEstrategia = ({ titulo }) => {
             />
           ))}
         </div>
-        <div className="mt-8 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+        <div className="mt-8 flex flex-row justify-between items-center gap-4">
           {/* MUDANÇA AQUI: Botão "Anterior" estilizado */}
           <button
             onClick={passoAnterior}
