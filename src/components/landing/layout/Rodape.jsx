@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 
 const Rodape = ({ nomeEmpresa }) => {
   return (
@@ -14,12 +15,12 @@ const Rodape = ({ nomeEmpresa }) => {
           <span className="text-brand-primary">Tailwind CSS</span>.
         </p>
         <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4">
-          <a href="#" className="hover:text-brand-primary">
+          <Link href="/privacidade" className="hover:text-brand-primary">
             Política de Privacidade
-          </a>
-          <a href="#" className="hover:text-brand-primary">
+          </Link>
+          <Link href="/termos" className="hover:text-brand-primary">
             Termos de Serviço
-          </a>
+          </Link>
         </div>
       </div>
     </footer>

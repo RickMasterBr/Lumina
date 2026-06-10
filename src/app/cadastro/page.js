@@ -38,7 +38,7 @@ export default function CadastroPage() {
         criadoEm: serverTimestamp(),
         cursosMatriculados: [],
       });
-      router.push("/app/dashboard");
+      router.push("/onboarding");
     } catch (err) {
       if (err.code === "auth/email-already-in-use") {
         setErro("Este email já está cadastrado.");
@@ -127,6 +127,13 @@ export default function CadastroPage() {
           <Link href="/login" style={{ color: "var(--color-interactive-accent)", textDecoration: "none", fontWeight: 600 }}>
             Acesse
           </Link>
+        </div>
+
+        <div style={{ textAlign: "center", marginTop: "16px", color: "var(--color-text-subtle)", fontSize: "12px", lineHeight: 1.5 }}>
+          Ao criar uma conta, você concorda com nossos{" "}
+          <Link href="/termos" style={{ color: "var(--color-text-default)", textDecoration: "underline" }}>Termos de Uso</Link>
+          {" "}e{" "}
+          <Link href="/privacidade" style={{ color: "var(--color-text-default)", textDecoration: "underline" }}>Política de Privacidade</Link>.
         </div>
       </div>
     </div>

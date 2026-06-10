@@ -32,7 +32,7 @@ const Cabecalho = ({ textoLogo, linksNavegacao }) => {
     <header
       className={`cabecalho-lumina ${
         paginaRolada ? "scrolled" : ""
-      } sticky top-0 z-50 bg-dark-card backdrop-blur-md shadow-sm transition-shadow duration-300 overflow-x-hidden`}
+      } sticky top-0 z-50 bg-dark-card backdrop-blur-md shadow-sm transition-shadow duration-300`}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between min-h-16 md:min-h-20 py-2">

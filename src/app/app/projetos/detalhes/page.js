@@ -228,9 +228,23 @@ export default function ProjetoDetalhesPage() {
                   );
                 })()}
                 {candidaturaExistente.status === "aceito" && (
-                  <p className="body-small" style={{ color: "var(--color-feedback-success)", marginTop: "12px" }}>
-                    Parabéns! Sua candidatura foi aceita.
-                  </p>
+                  <div style={{ marginTop: "16px" }}>
+                    <p className="body-small" style={{ color: "var(--color-feedback-success)", marginBottom: "12px" }}>
+                      Parabéns! Sua candidatura foi aceita.
+                    </p>
+                    <button
+                      onClick={() => router.push(`/app/projetos/gerenciar?id=${projeto.id}`)}
+                      style={{
+                        width: "100%", padding: "12px",
+                        backgroundColor: "var(--color-interactive-accent)",
+                        color: "#fff", border: "none", borderRadius: "var(--border-radius-pill)",
+                        fontSize: "14px", fontWeight: 600, cursor: "pointer",
+                        transition: "all 0.2s"
+                      }}
+                    >
+                      Acessar Workspace do Projeto
+                    </button>
+                  </div>
                 )}
               </div>
             ) : projeto.status !== "aberto" ? (

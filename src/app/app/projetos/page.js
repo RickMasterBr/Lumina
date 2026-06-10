@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import ProjectCard from "@/components/plataforma/organisms/ProjectCard";
 
 const STATUS_CONFIG = {
   aberto: { label: "Aberto", bg: "rgba(0,191,165,0.15)", color: "var(--color-feedback-success)" },
@@ -14,7 +14,6 @@ const STATUS_CONFIG = {
 const STATUS_FILTROS = ["Todos", "aberto", "em_andamento", "concluido"];
 
 export default function ProjetosPage() {
-  const router = useRouter();
   const [projetos, setProjetos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
@@ -47,10 +46,10 @@ export default function ProjetosPage() {
   });
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: "20px" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: "32px" }}>
       {/* Sidebar filtros */}
       <aside>
-        <h2 className="heading-3" style={{ color: "var(--color-text-default)", marginBottom: "20px" }}>Filtros</h2>
+        <h2 style={{ fontFamily: "var(--font-family-heading)", fontSize: "18px", fontWeight: 700, color: "var(--color-text-default)", marginBottom: "20px" }}>Filtros</h2>
 
         <div style={{ marginBottom: "20px" }}>
           <input
@@ -59,10 +58,10 @@ export default function ProjetosPage() {
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar projetos..."
             style={{
-              width: "100%", padding: "10px 12px",
+              width: "100%", padding: "10px 14px",
               backgroundColor: "var(--color-background-secondary)",
               border: "1px solid var(--color-border-default)",
-              borderRadius: "var(--border-radius-medium)",
+              borderRadius: "6px",
               color: "var(--color-text-default)",
               fontSize: "14px", outline: "none", boxSizing: "border-box",
             }}
@@ -112,8 +111,8 @@ export default function ProjetosPage() {
 
       {/* Resultados */}
       <main>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-          <h1 className="heading-2" style={{ color: "var(--color-text-default)" }}>Projetos</h1>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "28px" }}>
+          <h1 style={{ fontFamily: "var(--font-family-heading)", fontSize: "32px", fontWeight: 700, color: "var(--color-text-default)", letterSpacing: "-0.02em" }}>Projetos</h1>
           <span className="body-small" style={{ color: "var(--color-text-subtle)" }}>
             {projetosFiltrados.length} projeto{projetosFiltrados.length !== 1 ? "s" : ""}
           </span>
@@ -128,85 +127,10 @@ export default function ProjetosPage() {
             <p className="body-default">Nenhum projeto encontrado.</p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
-            {projetosFiltrados.map((projeto) => {
-              const st = STATUS_CONFIG[projeto.status] || STATUS_CONFIG.concluido;
-              return (
-                <article
-                  key={projeto.id}
-                  onClick={() => router.push(`/app/projetos/detalhes?id=${projeto.id}`)}
-                  style={{
-                    backgroundColor: "var(--color-background-secondary)",
-                    border: "1px solid var(--color-border-default)",
-                    borderRadius: "8px",
-                    overflow: "hidden", cursor: "pointer",
-                    display: "flex", flexDirection: "column",
-                    transition: "border-color 0.2s ease-in-out",
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = "var(--color-interactive-accent)"}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--color-border-default)"}
-                >
-                  {projeto.thumbnail && (
-                    <div style={{ height: "160px", overflow: "hidden" }}>
-                      <img src={projeto.thumbnail} alt={projeto.titulo} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    </div>
-                  )}
-                  <div style={{ padding: "16px", display: "flex", flexDirection: "column", flexGrow: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-                      <span style={{
-                        fontSize: "11px", fontWeight: 600, padding: "3px 8px",
-                        borderRadius: "var(--border-radius-pill)",
-                        backgroundColor: st.bg, color: st.color,
-                      }}>
-                        {st.label}
-                      </span>
-                      {projeto.categoria && (
-                        <span style={{ color: "var(--color-text-subtle)", fontSize: "12px" }}>{projeto.categoria}</span>
-                      )}
-                    </div>
-
-                    <h3 style={{
-                      color: "var(--color-text-default)", fontWeight: 600, fontSize: "15px",
-                      marginBottom: "4px", lineHeight: "1.4",
-                      display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-                    }}>
-                      {projeto.titulo}
-                    </h3>
-
-                    <p style={{ color: "var(--color-text-subtle)", fontSize: "13px", marginBottom: "12px" }}>
-                      {projeto.cliente}
-                    </p>
-
-                    {projeto.tags?.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginBottom: "12px" }}>
-                        {projeto.tags.slice(0, 3).map((tag) => (
-                          <span key={tag} style={{
-                            fontSize: "11px", padding: "2px 7px",
-                            backgroundColor: "var(--color-interactive-accent-subtle)",
-                            color: "var(--color-interactive-accent)",
-                            borderRadius: "var(--border-radius-pill)",
-                          }}>
-                            {tag}
-                          </span>
-                        ))}
-                        {projeto.tags.length > 3 && (
-                          <span style={{ fontSize: "11px", color: "var(--color-text-subtle)" }}>+{projeto.tags.length - 3}</span>
-                        )}
-                      </div>
-                    )}
-
-                    <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ color: "var(--color-text-subtle)", fontSize: "12px" }}>
-                        {projeto.vagas ?? 1} vaga{(projeto.vagas ?? 1) !== 1 ? "s" : ""}
-                      </span>
-                      <span style={{ color: "var(--color-interactive-accent)", fontSize: "13px", fontWeight: 600 }}>
-                        Ver detalhes →
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "24px", paddingBottom: "60px" }}>
+            {projetosFiltrados.map((projeto) => (
+              <ProjectCard key={projeto.id} projeto={projeto} />
+            ))}
           </div>
         )}
       </main>

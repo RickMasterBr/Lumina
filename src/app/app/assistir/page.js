@@ -182,6 +182,7 @@ export default function AssistirCursoPage() {
               </span>
             )}
           </button>
+          <button style={tabStyle("simulador")} onClick={() => setAbaAtiva("simulador")}>Simulador Prático</button>
           <button style={tabStyle("recursos")} onClick={() => setAbaAtiva("recursos")}>Recursos</button>
         </div>
         <div style={{ backgroundColor: "var(--color-background-secondary)", border: "1px solid var(--color-border-default)", borderRadius: "var(--border-radius-large)", padding: "20px" }}>
@@ -193,6 +194,21 @@ export default function AssistirCursoPage() {
               placeholder="Digite suas anotações aqui..."
               style={{ width: "100%", minHeight: "120px", resize: "vertical", backgroundColor: "var(--color-background-primary)", border: "1px solid var(--color-border-default)", borderRadius: "var(--border-radius-medium)", color: "var(--color-text-default)", padding: "12px", fontSize: "16px", outline: "none", boxSizing: "border-box" }}
             />
+          )}
+          {abaAtiva === "simulador" && (
+            <div style={{ backgroundColor: "var(--color-background-primary)", border: "1px solid var(--color-border-default)", borderRadius: "var(--border-radius-medium)", overflow: "hidden" }}>
+              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--color-border-default)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ color: "var(--color-text-default)", fontSize: "14px", fontWeight: 600 }}>Exercício Prático</span>
+                <span style={{ color: "var(--color-interactive-accent)", fontSize: "12px", fontWeight: 600 }}>JS Sandbox</span>
+              </div>
+              <textarea 
+                placeholder="// Escreva seu código JavaScript aqui..."
+                style={{ width: "100%", height: "200px", resize: "vertical", backgroundColor: "#1e1e1e", border: "none", color: "#d4d4d4", padding: "16px", fontFamily: "monospace", fontSize: "14px", outline: "none", boxSizing: "border-box" }}
+              />
+              <div style={{ padding: "12px 16px", borderTop: "1px solid var(--color-border-default)", display: "flex", justifyContent: "flex-end" }}>
+                <button style={{ padding: "8px 16px", backgroundColor: "var(--color-interactive-accent)", border: "none", borderRadius: "6px", color: "#fff", fontWeight: 600, cursor: "pointer", fontSize: "13px" }}>Executar Código</button>
+              </div>
+            </div>
           )}
           {abaAtiva === "recursos" && <p className="body-default" style={{ color: "var(--color-text-subtle)" }}>Nenhum recurso disponível para esta aula.</p>}
         </div>

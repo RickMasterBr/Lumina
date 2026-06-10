@@ -9,186 +9,110 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import useMobile from "@/hooks/useMobile";
 
-// ─── Sidebar link data ──────────────────────────────────────────────
-const NAV_LINKS = [
-  { href: "/app/dashboard", label: "Dashboard",  icon: "dashboard" },
-  { href: "/app/cursos",    label: "Biblioteca",  icon: "auto_stories" },
-  { href: "/app/perfil",    label: "Meus Cursos", icon: "school" },
-  { href: "/app/mentoria",  label: "Suporte",     icon: "help" },
-];
 
-// ─── Sidebar ─────────────────────────────────────────────────────────
-function Sidebar({ user, onClose, mobile }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const initial = user?.displayName?.[0] || user?.email?.[0]?.toUpperCase() || "U";
 
-  const navigate = (href) => { if (onClose) onClose(); router.push(href); };
-
-  return (
-    <aside style={{
-      width: "260px",
-      height: "100vh",
-      backgroundColor: "var(--color-background-secondary)",
-      borderRight: "1px solid var(--color-border-default)",
-      display: "flex",
-      flexDirection: "column",
-      padding: "24px 12px",
-      flexShrink: 0,
-      position: mobile ? "fixed" : "sticky",
-      top: 0,
-      left: 0,
-      zIndex: mobile ? 200 : "auto",
-      overflowY: "auto",
-    }}>
-      {/* Logo */}
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 12px", marginBottom: "40px" }}>
-        <div style={{
-          width: "38px", height: "38px", borderRadius: "8px",
-          backgroundColor: "rgba(124,58,237,0.15)",
-          border: "1px solid rgba(124,58,237,0.3)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          flexShrink: 0,
-        }}>
-          <span className="material-symbols-outlined" style={{ color: "var(--color-interactive-accent)", fontSize: "20px", fontVariationSettings: "'FILL' 1" }}>bubble_chart</span>
-        </div>
-        <div>
-          <p style={{ fontFamily: "var(--font-family-heading)", fontWeight: 900, fontSize: "15px", letterSpacing: "0.12em", color: "var(--color-text-default)", margin: 0, lineHeight: 1 }}>LÚMINA</p>
-          <p style={{ fontSize: "11px", color: "var(--color-interactive-accent)", margin: 0, marginTop: "3px", fontWeight: 500 }}>Premium Learning</p>
-        </div>
-      </div>
-
-      {/* Nav */}
-      <nav style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1 }}>
-        {NAV_LINKS.map(({ href, label, icon }) => {
-          const active = pathname === href || (href === "/app/cursos" && pathname.startsWith("/app/curso"));
-          return (
-            <button
-              key={href}
-              onClick={() => navigate(href)}
-              style={{
-                display: "flex", alignItems: "center", gap: "14px",
-                padding: "11px 14px",
-                borderRadius: "8px",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontSize: "14px",
-                fontWeight: active ? 600 : 500,
-                fontFamily: "var(--font-family-base)",
-                color: active ? "var(--color-text-default)" : "var(--color-text-subtle)",
-                backgroundColor: active ? "var(--color-background-tertiary)" : "transparent",
-                transition: "all 0.15s",
-                position: "relative",
-                borderLeft: active ? "3px solid var(--color-interactive-accent)" : "3px solid transparent",
-              }}
-              onMouseEnter={(e) => { if (!active) { e.currentTarget.style.backgroundColor = "var(--color-background-tertiary)"; e.currentTarget.style.color = "var(--color-text-default)"; }}}
-              onMouseLeave={(e) => { if (!active) { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.color = "var(--color-text-subtle)"; }}}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: "20px", fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0", flexShrink: 0 }}>{icon}</span>
-              {label}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Bottom */}
-      <div style={{ borderTop: "1px solid var(--color-border-default)", paddingTop: "20px", display: "flex", flexDirection: "column", gap: "4px" }}>
-        <button
-          onClick={() => navigate("/app/perfil")}
-          style={{
-            display: "flex", alignItems: "center", gap: "14px",
-            padding: "11px 14px", borderRadius: "8px",
-            border: "none", cursor: "pointer", textAlign: "left",
-            fontSize: "14px", fontWeight: 500,
-            fontFamily: "var(--font-family-base)",
-            color: "var(--color-text-subtle)",
-            backgroundColor: "transparent",
-            transition: "all 0.15s",
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--color-background-tertiary)"; e.currentTarget.style.color = "var(--color-text-default)"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.color = "var(--color-text-subtle)"; }}
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>settings</span>
-          Configurações
-        </button>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 14px", marginTop: "4px" }}>
-          <div style={{
-            width: "36px", height: "36px", borderRadius: "50%",
-            backgroundColor: "var(--color-interactive-accent)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: "#fff", fontWeight: 700, fontSize: "14px",
-            flexShrink: 0,
-          }}>{initial}</div>
-          <div style={{ minWidth: 0 }}>
-            <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "var(--color-text-default)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {user?.displayName || user?.email?.split("@")[0] || "Estudante"}
-            </p>
-            <p style={{ margin: 0, fontSize: "11px", color: "var(--color-text-subtle)" }}>Membro</p>
-          </div>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
-// ─── Course Card (standard) ───────────────────────────────────────────
 function CourseCardStandard({ curso, onClick }) {
   const [hovered, setHovered] = useState(false);
   const nivel = curso.nivel || "Iniciante";
   return (
     <article
-      onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        backgroundColor: "var(--color-background-secondary)",
-        border: `1px solid ${hovered ? "var(--color-border-subtle)" : "var(--color-border-default)"}`,
-        borderRadius: "12px",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
+        position: "relative",
+        zIndex: hovered ? 10 : 1,
+        borderRadius: "6px",
         cursor: "pointer",
-        transition: "border-color 0.25s, box-shadow 0.25s",
-        boxShadow: hovered ? "0 0 0 1px rgba(124,58,237,0.2), 0 8px 24px rgba(0,0,0,0.25)" : "none",
       }}
     >
-      {/* Thumbnail */}
-      <div style={{ aspectRatio: "16/9", position: "relative", overflow: "hidden", backgroundColor: "var(--color-background-tertiary)", borderBottom: "1px solid var(--color-border-default)" }}>
-        {curso.thumbnail
-          ? <img src={curso.thumbnail} alt={curso.titulo} style={{ width: "100%", height: "100%", objectFit: "cover", transform: hovered ? "scale(1.05)" : "scale(1)", transition: "transform 0.6s" }} />
-          : <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, rgba(124,58,237,0.2), rgba(124,58,237,0.05))", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <span className="material-symbols-outlined" style={{ fontSize: "40px", color: "rgba(124,58,237,0.4)", fontVariationSettings: "'FILL' 1" }}>auto_stories</span>
-            </div>
-        }
-        <div style={{ position: "absolute", top: "10px", left: "10px", backgroundColor: "var(--color-background-primary)", border: "1px solid var(--color-border-default)", borderRadius: "4px", padding: "2px 8px" }}>
-          <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--color-text-default)" }}>{curso.categoria || "Curso"}</span>
-        </div>
-      </div>
-
-      {/* Body */}
-      <div style={{ padding: "18px", display: "flex", flexDirection: "column", flex: 1 }}>
-        <h3 style={{ margin: "0 0 8px", fontSize: "16px", fontWeight: 600, lineHeight: 1.35, color: "var(--color-text-default)", fontFamily: "var(--font-family-heading)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-          {curso.titulo}
-        </h3>
-        <p style={{ margin: "0 0 16px", fontSize: "14px", lineHeight: 1.55, color: "var(--color-text-subtle)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", flex: 1 }}>
-          {curso.descricao || "Explore este curso e expanda seus conhecimentos."}
-        </p>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid var(--color-border-subtle)", paddingTop: "14px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-default)" }}>{curso.instrutor || "Instrutor"}</span>
-          <div style={{ display: "flex", gap: "12px", fontSize: "12px", color: "var(--color-text-subtle)" }}>
-            {curso.aulas?.length > 0 && (
-              <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>play_circle</span>
-                {curso.aulas.length} aulas
-              </span>
+      <div style={{
+        backgroundColor: "var(--color-background-secondary)",
+        border: `1px solid ${hovered ? "var(--color-interactive-accent)" : "var(--color-border-default)"}`,
+        borderRadius: "6px",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "visible",
+        transform: hovered ? "scale(1.08)" : "scale(1)",
+        transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
+        transitionDelay: hovered ? "0.4s" : "0s",
+        boxShadow: hovered ? "0 20px 40px rgba(0,0,0,0.6)" : "none",
+        position: "relative",
+      }}>
+        {/* Parte Visível (Base) */}
+        <div style={{ overflow: "hidden", borderRadius: "6px 6px 0 0" }} onClick={onClick}>
+          {/* Thumbnail */}
+          <div style={{ aspectRatio: "16/9", position: "relative", backgroundColor: "var(--color-background-tertiary)", borderBottom: "1px solid var(--color-border-default)" }}>
+            {curso.thumbnail ? (
+              <img src={curso.thumbnail} alt={curso.titulo} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, rgba(124,58,237,0.2), rgba(124,58,237,0.05))", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="material-symbols-outlined" style={{ fontSize: "40px", color: "rgba(124,58,237,0.4)", fontVariationSettings: "'FILL' 1" }}>auto_stories</span>
+              </div>
             )}
-            <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>signal_cellular_alt</span>
-              {nivel}
-            </span>
+            <div style={{ position: "absolute", top: "10px", left: "10px", backgroundColor: "var(--color-background-primary)", border: "1px solid var(--color-border-default)", borderRadius: "4px", padding: "2px 8px" }}>
+              <span style={{ fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--color-text-default)" }}>{curso.categoria || "Curso"}</span>
+            </div>
           </div>
+
+          {/* Info Base */}
+          <div style={{ padding: "16px 18px", backgroundColor: "var(--color-background-secondary)", position: "relative", zIndex: 2 }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: "16px", fontWeight: 600, lineHeight: 1.35, color: "var(--color-text-default)", fontFamily: "var(--font-family-heading)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+              {curso.titulo}
+            </h3>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-default)" }}>{curso.instrutor || "Instrutor"}</span>
+              <div style={{ display: "flex", gap: "12px", fontSize: "12px", color: "var(--color-text-subtle)" }}>
+                {curso.aulas?.length > 0 && (
+                  <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>play_circle</span>
+                    {curso.aulas.length}
+                  </span>
+                )}
+                <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>signal_cellular_alt</span>
+                  {nivel}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Gaveta Suspensa (Pop-up Hover) */}
+        <div style={{
+          position: "absolute",
+          top: "100%",
+          left: "-1px", right: "-1px",
+          backgroundColor: "var(--color-background-secondary)",
+          borderLeft: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
+          borderRight: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
+          borderBottom: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
+          borderTop: "none",
+          borderRadius: "0 0 6px 6px",
+          padding: hovered ? "16px 18px" : "0 18px",
+          maxHeight: hovered ? "200px" : "0",
+          opacity: hovered ? 1 : 0,
+          visibility: hovered ? "visible" : "hidden",
+          transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
+          transitionDelay: hovered ? "0.4s" : "0s",
+          boxShadow: hovered ? "0 20px 40px rgba(0,0,0,0.6)" : "none",
+          overflow: "hidden",
+          zIndex: 1,
+        }}>
+          <p style={{ margin: "0 0 16px", fontSize: "13px", lineHeight: 1.5, color: "var(--color-text-subtle)", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            {curso.descricao || "Explore este curso e expanda seus conhecimentos."}
+          </p>
+          <button onClick={onClick} style={{
+            width: "100%", padding: "10px",
+            backgroundColor: "var(--color-interactive-accent)",
+            color: "#fff", border: "none", borderRadius: "6px",
+            fontSize: "14px", fontWeight: 600, cursor: "pointer",
+            transition: "opacity 0.2s"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.opacity = "0.8"}
+          onMouseLeave={(e) => e.currentTarget.style.opacity = "1"}
+          >
+            Acessar Curso
+          </button>
         </div>
       </div>
     </article>
@@ -205,21 +129,25 @@ function CourseCardFeatured({ curso, onClick }) {
       onMouseLeave={() => setHovered(false)}
       style={{
         backgroundColor: "var(--color-background-secondary)",
-        border: `1px solid ${hovered ? "rgba(124,58,237,0.4)" : "var(--color-border-default)"}`,
-        borderRadius: "12px",
+        border: `1px solid ${hovered ? "var(--color-interactive-accent)" : "var(--color-border-default)"}`,
+        borderRadius: "6px",
         overflow: "hidden",
         display: "flex",
         flexDirection: "row",
         cursor: "pointer",
-        transition: "border-color 0.25s, box-shadow 0.25s",
-        boxShadow: hovered ? "0 0 0 1px rgba(124,58,237,0.2), 0 12px 32px rgba(0,0,0,0.3)" : "none",
+        position: "relative",
+        zIndex: hovered ? 10 : 1,
+        transform: hovered ? "scale(1.02)" : "scale(1)",
+        transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
+        transitionDelay: hovered ? "0.4s" : "0s",
+        boxShadow: hovered ? "0 20px 40px rgba(0,0,0,0.5)" : "none",
         gridColumn: "span 2",
       }}
     >
       {/* Thumbnail */}
       <div style={{ width: "45%", minHeight: "260px", position: "relative", overflow: "hidden", backgroundColor: "var(--color-background-tertiary)", flexShrink: 0 }}>
         {curso.thumbnail
-          ? <img src={curso.thumbnail} alt={curso.titulo} style={{ width: "100%", height: "100%", objectFit: "cover", transform: hovered ? "scale(1.05)" : "scale(1)", transition: "transform 0.7s" }} />
+          ? <img src={curso.thumbnail} alt={curso.titulo} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, rgba(124,58,237,0.35), rgba(124,58,237,0.08))", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <span className="material-symbols-outlined" style={{ fontSize: "64px", color: "rgba(124,58,237,0.5)", fontVariationSettings: "'FILL' 1" }}>auto_stories</span>
             </div>
@@ -305,32 +233,8 @@ export default function CursosPage() {
   const [featured, ...resto] = cursosFiltrados;
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", backgroundColor: "var(--color-background-primary)", color: "var(--color-text-default)", fontFamily: "var(--font-family-base)", position: "relative" }}>
-      {/* Overlay mobile */}
-      {isMobile && sidebarOpen && (
-        <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", zIndex: 199 }} />
-      )}
-
-      {/* Sidebar */}
-      {(!isMobile || sidebarOpen) && (
-        <Sidebar user={user} mobile={isMobile} onClose={() => setSidebarOpen(false)} />
-      )}
-
-      {/* Main */}
-      <main style={{ flex: 1, minHeight: "100vh", overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ maxWidth: "1100px", margin: "0 auto", padding: isMobile ? "24px 16px 40px" : "48px 40px 60px" }}>
-
-          {/* Mobile header bar */}
-          {isMobile && (
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "28px" }}>
-              <button onClick={() => setSidebarOpen(true)} style={{ background: "none", border: "1px solid var(--color-border-default)", borderRadius: "8px", color: "var(--color-text-default)", cursor: "pointer", padding: "8px 10px", display: "flex", alignItems: "center" }}>
-                <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>menu</span>
-              </button>
-              <span style={{ fontFamily: "var(--font-family-heading)", fontWeight: 800, fontSize: "16px", color: "var(--color-interactive-accent)", letterSpacing: "0.1em" }}>LÚMINA</span>
-            </div>
-          )}
-
-          {/* Page header */}
+    <div>
+      {/* Page header */}
           <header style={{ marginBottom: "40px" }}>
             <h1 style={{ margin: "0 0 10px", fontSize: isMobile ? "36px" : "52px", fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em", fontFamily: "var(--font-family-heading)", color: "var(--color-text-default)" }}>
               Biblioteca
@@ -406,7 +310,7 @@ export default function CursosPage() {
               <p style={{ fontSize: "16px" }}>Nenhum curso encontrado.</p>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: "20px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
               {/* Featured (first) */}
               {featured && !isMobile ? (
                 <CourseCardFeatured
@@ -452,8 +356,6 @@ export default function CursosPage() {
               </button>
             </div>
           )}
-        </div>
-      </main>
     </div>
   );
 }

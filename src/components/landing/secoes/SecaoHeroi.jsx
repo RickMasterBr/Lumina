@@ -93,6 +93,16 @@ const SecaoHeroi = ({
             </a>
           )}
         </div>
+        
+        {/* Link direto para entrar na plataforma em dispositivos móveis */}
+        <div className="mt-6 animate-fade-in-up md:hidden" style={{ animationDelay: "0.5s" }}>
+          <a
+            href="/login"
+            className="text-[var(--cor-primaria-usr)] hover:underline font-semibold text-base inline-flex items-center gap-2"
+          >
+            Já é membro? Entrar na Plataforma →
+          </a>
+        </div>
       </div>
     </section>
   );

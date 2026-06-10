@@ -7,6 +7,7 @@ import { collection, doc, getDoc, getDocs, query, where } from "firebase/firesto
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import CourseCard from "@/components/plataforma/organisms/CourseCard";
+import TourContextual from "@/components/plataforma/molecules/TourContextual";
 import useMobile from "@/hooks/useMobile";
 
 export default function DashboardPage() {
@@ -26,14 +27,12 @@ export default function DashboardPage() {
 
     async function carregarProgresso() {
       try {
-        // Busca o doc do usuário para obter cursosMatriculados
         const userSnap = await getDoc(doc(db, "usuarios", user.uid));
         if (!userSnap.exists()) return;
 
         const ids = userSnap.data().cursosMatriculados || [];
         if (!ids.length) return;
 
-        // Busca dados do curso e progresso em paralelo
         const [cursosSnaps, progressoSnaps] = await Promise.all([
           Promise.all(ids.map((id) => getDoc(doc(db, "cursos", id)))),
           Promise.all(ids.map((id) => getDoc(doc(db, "usuarios", user.uid, "progresso", id)))),
@@ -52,18 +51,15 @@ export default function DashboardPage() {
             ? (progressoSnap.data().aulasAssistidas || []).length
             : 0;
 
-          // Exibe apenas cursos com ao menos 1 aula assistida e não 100% concluídos
           if (aulasAssistidas > 0 && aulasAssistidas < totalAulas) {
             const pct = Math.round((aulasAssistidas / totalAulas) * 100);
             emProgresso.push({ ...curso, aulasAssistidas, totalAulas, pct });
           }
         });
 
-        // Ordena pelo que tem mais aulas assistidas e pega até 2
         emProgresso.sort((a, b) => b.aulasAssistidas - a.aulasAssistidas);
         setCursosEmProgresso(emProgresso.slice(0, 2));
       } catch {
-        // silencioso
       } finally {
         setCarregandoProgresso(false);
       }
@@ -72,245 +68,186 @@ export default function DashboardPage() {
     carregarProgresso();
   }, [user]);
 
-  // Busca catálogo de cursos publicados
+  // Busca catálogo de cursos recomendados
   useEffect(() => {
     async function carregarCursos() {
       try {
         const q = query(collection(db, "cursos"), where("publicado", "==", true));
         const snap = await getDocs(q);
         const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setTodosCursos(lista.slice(0, 6));
+        setTodosCursos(lista.slice(0, 6)); // Exibe 6 no dashboard
       } catch {
-        // silencioso
       }
     }
     carregarCursos();
   }, []);
 
   return (
-    <div>
-      <header style={{ marginBottom: "32px" }}>
-        <h1 className="heading-1" style={{ color: "var(--color-text-default)" }}>
-          Olá, {nomeUsuario}!
-        </h1>
-        <p className="body-default" style={{ color: "var(--color-text-subtle)", marginTop: "8px" }}>
-          Que bom te ver de novo. Vamos continuar aprendendo?
+    <div style={{ width: "100%", paddingBottom: "64px" }}>
+      <TourContextual />
+      {/* Welcome Header */}
+      <header style={{ marginBottom: "40px" }}>
+        <h2 style={{ fontSize: isMobile ? "28px" : "32px", fontWeight: 700, color: "var(--color-text-default)", letterSpacing: "-0.01em", marginBottom: "8px" }}>
+          Pronto para continuar, {nomeUsuario}?
+        </h2>
+        <p style={{ fontSize: "16px", color: "var(--color-text-subtle)" }}>
+          {cursosEmProgresso.length > 0 
+            ? `Você tem ${cursosEmProgresso.length} curso${cursosEmProgresso.length > 1 ? "s" : ""} em andamento. Continue seu progresso.`
+            : "Você ainda não começou nenhum curso. Explore nosso catálogo!"}
         </p>
       </header>
 
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 280px", gap: "32px" }}>
-        <main>
-          {/* Continue de onde parou */}
-          <section style={{ marginBottom: "32px" }}>
-            <h3 className="heading-3" style={{ color: "var(--color-text-default)", marginBottom: "16px" }}>
-              Continue de Onde Parou
-            </h3>
+      {/* Continue Onde Parou (Hero Bento Box) */}
+      <section style={{ marginBottom: "56px" }}>
+        <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-subtle)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "20px" }}>
+          Continue Onde Parou
+        </h3>
 
-            {carregandoProgresso ? (
-              <div style={{ display: "flex", justifyContent: "center", padding: "32px" }}>
-                <div className="spinner" />
-              </div>
-            ) : cursosEmProgresso.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                {cursosEmProgresso.map((curso) => (
-                  <div
-                    key={curso.id}
-                    style={{
-                      backgroundColor: "var(--color-background-secondary)",
-                      border: "1px solid var(--color-border-default)",
-                      borderRadius: "var(--border-radius-large)",
-                      padding: "16px 20px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "16px",
-                    }}
-                  >
-                    {/* Thumbnail */}
-                    <div
-                      style={{
-                        width: "80px",
-                        height: "52px",
-                        borderRadius: "var(--border-radius-medium)",
-                        backgroundColor: "rgba(111,66,193,0.2)",
-                        overflow: "hidden",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {curso.thumbnail ? (
-                        <img
-                          src={curso.thumbnail}
-                          alt={curso.titulo}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      ) : (
-                        <div
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style={{ color: "var(--color-interactive-accent)" }}>
-                            <path d="M8 5v14l11-7z" />
-                          </svg>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Info + progresso */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <p
-                        style={{
-                          color: "var(--color-text-default)",
-                          fontWeight: 600,
-                          fontSize: "14px",
-                          marginBottom: "8px",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
-                        {curso.titulo}
-                      </p>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                        <span className="body-small" style={{ color: "var(--color-text-subtle)" }}>
-                          {curso.pct}% Concluído
-                        </span>
-                        <span className="body-small" style={{ color: "var(--color-text-subtle)" }}>
-                          {curso.aulasAssistidas}/{curso.totalAulas} aulas
-                        </span>
-                      </div>
-                      <div style={{ height: "6px", backgroundColor: "var(--color-background-primary)", borderRadius: "3px" }}>
-                        <div
-                          style={{
-                            height: "100%",
-                            width: `${curso.pct}%`,
-                            backgroundColor: "var(--color-interactive-accent)",
-                            borderRadius: "3px",
-                            transition: "width 0.3s",
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Botão Continuar */}
-                    <button
-                      onClick={() => router.push(`/app/assistir?cursoId=${curso.id}`)}
-                      style={{
-                        padding: "8px 18px",
-                        backgroundColor: "var(--color-interactive-accent)",
-                        border: "none",
-                        borderRadius: "var(--border-radius-pill)",
-                        color: "#fff",
-                        cursor: "pointer",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        whiteSpace: "nowrap",
-                        flexShrink: 0,
-                      }}
-                    >
-                      Continuar
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              /* Card genérico quando não há cursos em progresso */
+        {carregandoProgresso ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
+            <div className="spinner" />
+          </div>
+        ) : cursosEmProgresso.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+            {cursosEmProgresso.map((curso) => (
               <div
-                onClick={() => router.push("/app/cursos")}
+                key={curso.id}
+                onClick={() => router.push(`/app/assistir?cursoId=${curso.id}`)}
                 style={{
                   backgroundColor: "var(--color-background-secondary)",
                   border: "1px solid var(--color-border-default)",
-                  borderRadius: "var(--border-radius-large)",
-                  padding: "20px 24px",
-                  cursor: "pointer",
+                  borderRadius: "6px",
+                  padding: isMobile ? "16px" : "24px",
                   display: "flex",
+                  flexDirection: isMobile ? "column" : "row",
+                  gap: isMobile ? "20px" : "32px",
                   alignItems: "center",
-                  gap: "16px",
-                  transition: "border-color 0.2s",
+                  cursor: "pointer",
+                  transition: "all 0.3s ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "var(--color-interactive-accent)";
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                  e.currentTarget.style.boxShadow = "0 12px 24px rgba(0,0,0,0.2)";
+                  const playBtn = e.currentTarget.querySelector('.play-btn');
+                  if (playBtn) playBtn.style.transform = "scale(1.15)";
+                  const overlay = e.currentTarget.querySelector('.img-overlay');
+                  if (overlay) overlay.style.backgroundColor = "rgba(0,0,0,0.2)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "var(--color-border-default)";
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "none";
+                  const playBtn = e.currentTarget.querySelector('.play-btn');
+                  if (playBtn) playBtn.style.transform = "scale(1)";
+                  const overlay = e.currentTarget.querySelector('.img-overlay');
+                  if (overlay) overlay.style.backgroundColor = "rgba(0,0,0,0.4)";
                 }}
               >
-                <div
-                  style={{
-                    width: "48px",
-                    height: "48px",
-                    borderRadius: "50%",
-                    backgroundColor: "rgba(111,66,193,0.2)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style={{ color: "var(--color-interactive-accent)" }}>
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
+                {/* Thumbnail Side */}
+                <div style={{ position: "relative", width: isMobile ? "100%" : "340px", aspectRatio: "16/9", borderRadius: "8px", overflow: "hidden", flexShrink: 0, border: "1px solid var(--color-border-subtle)" }}>
+                  {curso.thumbnail ? (
+                    <img src={curso.thumbnail} alt={curso.titulo} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  ) : (
+                    <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, rgba(124,58,237,0.3), rgba(124,58,237,0.1))" }} />
+                  )}
+                  <div className="img-overlay" style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 0.3s ease" }}>
+                    <div className="play-btn" style={{ width: "56px", height: "56px", backgroundColor: "var(--color-interactive-accent)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", transition: "transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)", boxShadow: "0 8px 16px rgba(0,0,0,0.4)" }}>
+                      <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <p style={{ color: "var(--color-text-default)", fontWeight: 600 }}>Explorar Cursos</p>
-                  <p className="body-small" style={{ color: "var(--color-text-subtle)" }}>
-                    Veja todos os cursos disponíveis
+
+                {/* Info Side */}
+                <div style={{ flex: 1, width: "100%", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                  <span style={{ alignSelf: "flex-start", padding: "4px 8px", backgroundColor: "var(--color-background-tertiary)", color: "var(--color-text-subtle)", fontSize: "10px", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.08em", borderRadius: "4px", marginBottom: "12px" }}>
+                    {curso.categoria || "Curso em Andamento"}
+                  </span>
+                  
+                  <h4 style={{ fontSize: "22px", fontWeight: 700, color: "var(--color-text-default)", lineHeight: 1.3, marginBottom: "8px" }}>
+                    {curso.titulo}
+                  </h4>
+                  <p style={{ fontSize: "14px", color: "var(--color-text-subtle)", marginBottom: "24px" }}>
+                    Última aula: Modulo de Introdução
                   </p>
+
+                  <div style={{ marginBottom: "20px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "8px" }}>
+                      <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-subtle)" }}>Progresso do Curso</span>
+                      <span style={{ fontSize: "16px", fontWeight: 700, color: "var(--color-text-default)" }}>{curso.pct}%</span>
+                    </div>
+                    <div style={{ height: "8px", width: "100%", backgroundColor: "var(--color-background-tertiary)", borderRadius: "4px", overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${curso.pct}%`, backgroundColor: "var(--color-interactive-accent)", borderRadius: "4px", transition: "width 0.5s ease" }} />
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                    <button style={{ padding: "10px 20px", backgroundColor: "var(--color-interactive-accent)", color: "#fff", border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+                      Continuar Aula <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>arrow_forward</span>
+                    </button>
+                    <span style={{ fontSize: "13px", color: "var(--color-text-subtle)" }}>
+                      {curso.aulasAssistidas} de {curso.totalAulas} aulas concluídas
+                    </span>
+                  </div>
                 </div>
               </div>
-            )}
-          </section>
-
-          {/* Catálogo */}
-          <section>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 className="heading-3" style={{ color: "var(--color-text-default)" }}>Cursos Disponíveis</h3>
-              <Link href="/app/cursos" style={{ color: "var(--color-interactive-accent)", fontSize: "14px", textDecoration: "none" }}>
-                Ver todos →
-              </Link>
-            </div>
-            {todosCursos.length === 0 ? (
-              <p className="body-default" style={{ color: "var(--color-text-subtle)" }}>
-                Nenhum curso publicado ainda.
-              </p>
-            ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "20px" }}>
-                {todosCursos.map((curso) => (
-                  <CourseCard
-                    key={curso.id}
-                    curso={curso}
-                    onClick={() => router.push(`/app/curso/detalhes?id=${curso.id}`)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        </main>
-
-        <aside>
+            ))}
+          </div>
+        ) : (
           <div
+            onClick={() => router.push("/app/cursos")}
             style={{
               backgroundColor: "var(--color-background-secondary)",
-              border: "1px solid var(--color-border-default)",
-              borderRadius: "var(--border-radius-large)",
-              padding: "20px",
+              border: "1px dashed var(--color-border-default)",
+              borderRadius: "6px",
+              padding: "40px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              transition: "border-color 0.2s",
+              textAlign: "center",
             }}
+            onMouseEnter={(e) => e.currentTarget.style.borderColor = "var(--color-interactive-accent)"}
+            onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--color-border-default)"}
           >
-            <h4 className="heading-4" style={{ color: "var(--color-text-default)", marginBottom: "16px" }}>Atalhos</h4>
-            <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
-              {[
-                { href: "/app/perfil", label: "Meu Perfil" },
-                { href: "/app/cursos", label: "Catálogo de Cursos" },
-                { href: "/app/projetos", label: "Projetos" },
-                { href: "/app/mentoria", label: "Mentoria" },
-                { href: "/app/podcast", label: "Podcast" },
-              ].map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} style={{ color: "var(--color-interactive-accent)", textDecoration: "none", fontSize: "14px" }}>
-                    → {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div style={{ width: "64px", height: "64px", borderRadius: "50%", backgroundColor: "rgba(111,66,193,0.1)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "16px" }}>
+              <span className="material-symbols-outlined" style={{ fontSize: "32px", color: "var(--color-interactive-accent)" }}>rocket_launch</span>
+            </div>
+            <p style={{ color: "var(--color-text-default)", fontWeight: 600, fontSize: "18px", marginBottom: "8px" }}>Comece sua jornada de aprendizado</p>
+            <p style={{ color: "var(--color-text-subtle)", fontSize: "14px" }}>
+              Você ainda não está matriculado em nenhum curso. Descubra trilhas de conhecimento e inicie seus estudos.
+            </p>
           </div>
-        </aside>
-      </div>
+        )}
+      </section>
+
+      {/* Cursos Recomendados */}
+      <section>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "24px" }}>
+          <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-subtle)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            Cursos Recomendados
+          </h3>
+          <Link href="/app/cursos" style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-interactive-accent)", display: "flex", alignItems: "center", gap: "4px", textDecoration: "none", transition: "opacity 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.opacity = "0.8"} onMouseLeave={(e) => e.currentTarget.style.opacity = "1"}>
+            Ver todos <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>chevron_right</span>
+          </Link>
+        </div>
+        
+        {todosCursos.length === 0 ? (
+          <p style={{ color: "var(--color-text-subtle)" }}>Nenhum curso publicado ainda.</p>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(280px, 1fr))", gap: "24px" }}>
+            {todosCursos.map((curso) => (
+              <CourseCard
+                key={curso.id}
+                curso={curso}
+                onClick={() => router.push(`/app/curso/detalhes?id=${curso.id}`)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

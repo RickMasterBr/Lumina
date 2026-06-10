@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Funções auxiliares de validação
+    function signedIn() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    
+    function isAdmin() {
+      return signedIn() && 
+        exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && 
+        getUserData().role == 'admin';
+    }
+    
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // Coleção de Usuários
+    match /usuarios/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && isOwner(userId);
+      allow update: if signedIn() && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+      
+      // Subcoleção de Progresso por Curso
+      match /progresso/{cursoId} {
+        allow read, write: if signedIn() && (isOwner(userId) || isAdmin());
+      }
+      
+      // Subcoleção de Notas por Curso
+      match /notas/{cursoId} {
+        allow read, write: if signedIn() && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Coleção de Cursos
+    match /cursos/{cursoId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coleção de Projetos e subcoleções (tarefas, mensagens, candidaturas)
+    match /projetos/{projetoId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      
+      match /tarefas/{tarefaId} {
+        allow read, write: if signedIn();
+      }
+      
+      match /mensagens/{mensagemId} {
+        allow read, write: if signedIn();
+      }
+      
+      match /candidaturas/{candidaturaId} {
+        allow read, write: if signedIn();
+      }
+    }
+
+    // Coleção de Mentores
+    match /mentores/{mentorId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coleção de Solicitações de Mentoria
+    match /solicitacoes_mentoria/{solicitacaoId} {
+      allow read, write: if signedIn();
+    }
+
+    // Coleção de Episódios de Podcast (e fallback para podcasts)
+    match /episodios/{episodioId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    
+    match /podcasts/{podcastId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coleção de Trilhas
+    match /trilhas/{trilhaId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coleção de Eventos
+    match /eventos/{eventoId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      allow update: if signedIn() && (
+        request.resource.data.titulo == resource.data.titulo &&
+        request.resource.data.descricao == resource.data.descricao &&
+        request.resource.data.data == resource.data.data
+      );
+    }
+
+    // Coleção de Postagens da Comunidade
+    match /postagens/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.autorId == request.auth.uid;
+      allow update: if signedIn() && (
+        request.auth.uid == resource.data.autorId || 
+        isAdmin() ||
+        // Permite atualizar likes se todos os outros campos permanecerem os mesmos
+        (request.resource.data.autorId == resource.data.autorId && 
+         request.resource.data.autorNome == resource.data.autorNome && 
+         request.resource.data.conteudo == resource.data.conteudo && 
+         request.resource.data.createdAt == resource.data.createdAt)
+      );
+      allow delete: if signedIn() && (request.auth.uid == resource.data.autorId || isAdmin());
+      
+      // Subcoleção de Comentários de cada postagem
+      match /comentarios/{comentarioId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.autorId == request.auth.uid;
+        allow update, delete: if signedIn() && (request.auth.uid == resource.data.autorId || isAdmin());
+      }
+    }
+  }
+}

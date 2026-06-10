@@ -6,7 +6,6 @@ import { doc, getDoc, updateDoc, collectionGroup, query, where, getDocs } from "
 import { signOut } from "firebase/auth";
 import { db, auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
-import CourseCard from "@/components/plataforma/organisms/CourseCard";
 import useMobile from "@/hooks/useMobile";
 
 const CAND_STATUS = {
@@ -19,42 +18,81 @@ export default function PerfilPage() {
   const { user } = useAuth();
   const router = useRouter();
   const isMobile = useMobile();
+
   const [perfil, setPerfil] = useState(null);
   const [editando, setEditando] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  // Edit states
   const [nome, setNome] = useState("");
   const [bio, setBio] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const [cursos, setCursos] = useState([]);
+  const [skills, setSkills] = useState([]);
+  const [novaSkill, setNovaSkill] = useState("");
+
+  // Data states
+  const [cursosProgresso, setCursosProgresso] = useState([]);
   const [carregandoCursos, setCarregandoCursos] = useState(true);
+  
   const [candidaturas, setCandidaturas] = useState([]);
   const [projetos, setProjetos] = useState({});
   const [carregandoCandidaturas, setCarregandoCandidaturas] = useState(true);
 
+  const initial = perfil?.nome?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U";
+
+  // Carregar Perfil & Cursos (com Progresso)
   useEffect(() => {
     if (!user) return;
-    async function carregar() {
-      const snap = await getDoc(doc(db, "usuarios", user.uid));
-      if (!snap.exists()) { setCarregandoCursos(false); return; }
-      const d = snap.data();
-      setPerfil(d);
-      setNome(d.nome || "");
-      setBio(d.bio || "");
-      const ids = d.cursosMatriculados || [];
-      if (!ids.length) { setCarregandoCursos(false); return; }
-      const resultados = await Promise.all(
-        ids.map((id) => getDoc(doc(db, "cursos", id)).then((s) => s.exists() ? { id: s.id, ...s.data() } : null))
-      );
-      setCursos(resultados.filter(Boolean));
-      setCarregandoCursos(false);
+    async function carregarPerfilECursos() {
+      try {
+        const snap = await getDoc(doc(db, "usuarios", user.uid));
+        if (!snap.exists()) { setCarregandoCursos(false); return; }
+        
+        const d = snap.data();
+        setPerfil(d);
+        setNome(d.nome || "");
+        setBio(d.bio || "");
+        setSkills(d.skills || []);
+
+        const ids = d.cursosMatriculados || [];
+        if (!ids.length) { setCarregandoCursos(false); return; }
+
+        const [cursosSnaps, progressoSnaps] = await Promise.all([
+          Promise.all(ids.map((id) => getDoc(doc(db, "cursos", id)))),
+          Promise.all(ids.map((id) => getDoc(doc(db, "usuarios", user.uid, "progresso", id)))),
+        ]);
+
+        const emProgresso = [];
+        cursosSnaps.forEach((cursoSnap, i) => {
+          if (!cursoSnap.exists()) return;
+          const curso = { id: cursoSnap.id, ...cursoSnap.data() };
+          const totalAulas = (curso.aulas || []).length;
+          
+          const progressoSnap = progressoSnaps[i];
+          const aulasAssistidas = progressoSnap.exists()
+            ? (progressoSnap.data().aulasAssistidas || []).length
+            : 0;
+
+          const pct = totalAulas > 0 ? Math.round((aulasAssistidas / totalAulas) * 100) : 0;
+          emProgresso.push({ ...curso, aulasAssistidas, totalAulas, pct });
+        });
+
+        // Ordena para mostrar os mais avançados ou recém assistidos
+        emProgresso.sort((a, b) => b.pct - a.pct);
+        setCursosProgresso(emProgresso);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setCarregandoCursos(false);
+      }
     }
-    carregar();
+    carregarPerfilECursos();
   }, [user]);
 
+  // Carregar Candidaturas
   useEffect(() => {
     if (!user) return;
     async function carregarCandidaturas() {
       try {
-        // Requer índice collectionGroup em "candidaturas" no console Firebase
         const q = query(collectionGroup(db, "candidaturas"), where("userId", "==", user.uid));
         const snap = await getDocs(q);
         const cands = snap.docs.map((d) => ({
@@ -64,7 +102,6 @@ export default function PerfilPage() {
         }));
         setCandidaturas(cands);
 
-        // Buscar títulos dos projetos únicos
         const idsUnicos = [...new Set(cands.map((c) => c.projetoId))];
         const projetosMap = {};
         await Promise.all(
@@ -86,10 +123,23 @@ export default function PerfilPage() {
   const handleSalvar = async () => {
     if (!user) return;
     setSalvando(true);
-    await updateDoc(doc(db, "usuarios", user.uid), { nome, bio });
-    setPerfil((p) => ({ ...p, nome, bio }));
+    await updateDoc(doc(db, "usuarios", user.uid), { nome, bio, skills });
+    setPerfil((p) => ({ ...p, nome, bio, skills }));
     setEditando(false);
     setSalvando(false);
+  };
+
+  const handleAddSkill = (e) => {
+    e.preventDefault();
+    const val = novaSkill.trim();
+    if (val && !skills.includes(val)) {
+      setSkills([...skills, val]);
+    }
+    setNovaSkill("");
+  };
+
+  const handleRemoveSkill = (skillToRemove) => {
+    setSkills(skills.filter(s => s !== skillToRemove));
   };
 
   const handleLogout = async () => {
@@ -97,265 +147,227 @@ export default function PerfilPage() {
     router.push("/login");
   };
 
-  const initial = perfil?.nome?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U";
+  const totalAulasAssistidas = cursosProgresso.reduce((acc, c) => acc + c.aulasAssistidas, 0);
+  const cursosCompletados = cursosProgresso.filter(c => c.pct === 100).length;
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "280px 1fr", gap: "32px" }}>
-      {/* Coluna identidade */}
-      <aside>
+    <div style={{ width: "100%", paddingBottom: "64px" }}>
+      
+      {/* 1. Header Section (Bento Box) */}
+      <section style={{
+        display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "center" : "flex-start",
+        gap: "32px", backgroundColor: "var(--color-background-secondary)", padding: "32px",
+        borderRadius: "6px", border: "1px solid var(--color-border-default)", marginBottom: "32px",
+        position: "relative",
+      }}>
+        {/* Avatar */}
         <div style={{
-          backgroundColor: "var(--color-background-secondary)",
-          border: "1px solid var(--color-border-default)",
-          borderRadius: "var(--border-radius-large)",
-          padding: "28px", textAlign: "center",
+          width: "128px", height: "128px", borderRadius: "50%", flexShrink: 0,
+          border: "4px solid var(--color-background-primary)", backgroundColor: "var(--color-interactive-accent)",
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: "48px", fontWeight: 700, color: "#fff",
+          boxShadow: "0 10px 25px rgba(0,0,0,0.5)", position: "relative", overflow: "hidden"
         }}>
-          <div style={{
-            width: "80px", height: "80px", borderRadius: "50%",
-            backgroundColor: "var(--color-interactive-accent)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: "32px", fontWeight: 700, color: "#fff",
-            margin: "0 auto 16px",
-          }}>
-            {initial}
-          </div>
+          {initial}
+          <div style={{ position: "absolute", inset: 0, border: "1px solid rgba(255,255,255,0.1)", borderRadius: "50%" }} />
+        </div>
 
+        {/* Info */}
+        <div style={{ flex: 1, textAlign: isMobile ? "center" : "left", width: "100%" }}>
           {editando ? (
-            <input
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
+            <input 
+              value={nome} onChange={(e) => setNome(e.target.value)}
+              placeholder="Seu nome completo"
               style={{
-                width: "100%", padding: "8px 12px", marginBottom: "12px",
-                backgroundColor: "var(--color-background-primary)",
-                border: "1px solid var(--color-border-default)",
-                borderRadius: "var(--border-radius-medium)",
-                color: "var(--color-text-default)", fontSize: "16px",
-                textAlign: "center", outline: "none", boxSizing: "border-box",
+                width: "100%", maxWidth: "400px", padding: "10px 16px", marginBottom: "12px", backgroundColor: "var(--color-background-primary)",
+                border: "1px solid var(--color-interactive-accent)", borderRadius: "8px", color: "var(--color-text-default)",
+                fontSize: "24px", fontWeight: 700, outline: "none", fontFamily: "var(--font-family-heading)"
               }}
             />
           ) : (
-            <h2 className="heading-2" style={{ color: "var(--color-text-default)", marginBottom: "4px", fontSize: "20px" }}>
+            <h1 style={{ fontFamily: "var(--font-family-heading)", fontSize: "32px", fontWeight: 700, color: "var(--color-text-default)", lineHeight: 1.2, letterSpacing: "-0.01em", marginBottom: "8px" }}>
               {perfil?.nome || "Usuário"}
-            </h2>
+            </h1>
           )}
-
-          <p className="body-small" style={{ color: "var(--color-text-subtle)", marginBottom: "16px" }}>
-            {user?.email}
-          </p>
-
+          
           {editando ? (
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                onClick={handleSalvar}
-                disabled={salvando}
-                style={{
-                  flex: 1, padding: "8px",
-                  backgroundColor: "var(--color-interactive-accent)",
-                  color: "#fff", border: "none",
-                  borderRadius: "var(--border-radius-medium)",
-                  cursor: "pointer", fontSize: "13px", fontWeight: 600,
-                }}
-              >
-                {salvando ? "Salvando..." : "Salvar"}
-              </button>
-              <button
-                onClick={() => setEditando(false)}
-                style={{
-                  flex: 1, padding: "8px",
-                  backgroundColor: "transparent",
-                  color: "var(--color-text-subtle)",
-                  border: "1px solid var(--color-border-default)",
-                  borderRadius: "var(--border-radius-medium)",
-                  cursor: "pointer", fontSize: "13px",
-                }}
-              >
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setEditando(true)}
+            <textarea
+              value={bio} onChange={(e) => setBio(e.target.value)}
+              placeholder="Escreva uma breve bio (ex: UX Designer apaixonado por interfaces...)" rows={3}
               style={{
-                width: "100%", padding: "8px",
-                backgroundColor: "transparent",
-                color: "var(--color-text-default)",
-                border: "1px solid var(--color-border-default)",
-                borderRadius: "var(--border-radius-medium)",
-                cursor: "pointer", fontSize: "13px",
+                width: "100%", maxWidth: "600px", padding: "12px 16px", marginBottom: "16px", backgroundColor: "var(--color-background-primary)",
+                border: "1px solid var(--color-interactive-accent)", borderRadius: "8px", color: "var(--color-text-default)",
+                fontSize: "16px", outline: "none", resize: "vertical"
               }}
-            >
-              Editar Perfil
-            </button>
+            />
+          ) : (
+            <p style={{ fontSize: "16px", lineHeight: 1.6, color: "var(--color-text-subtle)", maxWidth: "600px", marginBottom: "16px" }}>
+              {perfil?.bio || "Nenhuma biografia adicionada. Edite seu perfil para contar mais sobre você!"}
+            </p>
           )}
 
-          <div style={{ marginTop: "20px", paddingTop: "20px", borderTop: "1px solid var(--color-border-default)", textAlign: "center" }}>
-            <strong style={{ color: "var(--color-text-default)", fontSize: "18px", display: "block" }}>
-              {perfil?.cursosMatriculados?.length || 0}
-            </strong>
-            <span className="body-small" style={{ color: "var(--color-text-subtle)" }}>Cursos</span>
-          </div>
-
-          <div style={{ marginTop: "20px", textAlign: "left" }}>
-            <h4 style={{ color: "var(--color-text-default)", fontSize: "15px", fontWeight: 600, marginBottom: "8px" }}>Sobre</h4>
-            {editando ? (
-              <textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Fale sobre você..."
-                rows={3}
-                style={{
-                  width: "100%", padding: "8px 12px",
-                  backgroundColor: "var(--color-background-primary)",
-                  border: "1px solid var(--color-border-default)",
-                  borderRadius: "var(--border-radius-medium)",
-                  color: "var(--color-text-default)", fontSize: "14px",
-                  resize: "vertical", outline: "none", boxSizing: "border-box",
-                }}
-              />
-            ) : (
-              <p className="body-small" style={{ color: "var(--color-text-subtle)", lineHeight: 1.5 }}>
-                {perfil?.bio || "Nenhuma biografia adicionada."}
-              </p>
+          {/* Skills / Tags */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: isMobile ? "center" : "flex-start" }}>
+            {skills.map((s, i) => (
+              <span key={i} style={{
+                padding: "4px 12px", backgroundColor: "rgba(124,58,237,0.1)", color: "var(--color-interactive-accent)",
+                borderRadius: "99px", fontSize: "12px", fontWeight: 600, letterSpacing: "0.05em",
+                display: "flex", alignItems: "center", gap: editando ? "6px" : "0"
+              }}>
+                {s}
+                {editando && (
+                  <span onClick={() => handleRemoveSkill(s)} className="material-symbols-outlined" style={{ fontSize: "14px", cursor: "pointer" }}>close</span>
+                )}
+              </span>
+            ))}
+            
+            {editando && (
+              <form onSubmit={handleAddSkill} style={{ display: "flex", gap: "6px" }}>
+                <input 
+                  value={novaSkill} onChange={(e) => setNovaSkill(e.target.value)} placeholder="Nova skill..."
+                  style={{ padding: "4px 12px", borderRadius: "99px", border: "1px dashed var(--color-interactive-accent)", backgroundColor: "transparent", color: "var(--color-text-default)", fontSize: "12px", outline: "none", width: "120px" }}
+                />
+                <button type="submit" style={{ background: "none", border: "none", color: "var(--color-interactive-accent)", cursor: "pointer", display: "flex", alignItems: "center" }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: "20px", fontVariationSettings: "'FILL' 1" }}>add_circle</span>
+                </button>
+              </form>
             )}
           </div>
         </div>
 
-        {/* Botão de Sair Global */}
-        <button
-          onClick={handleLogout}
-          style={{
-            marginTop: "16px",
-            width: "100%", padding: "12px",
-            backgroundColor: "transparent",
-            color: "var(--color-feedback-error)",
-            border: "1px solid var(--color-feedback-error)",
-            borderRadius: "var(--border-radius-large)",
-            cursor: "pointer", fontSize: "14px", fontWeight: 600,
-            transition: "all 0.2s"
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.1)"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
-        >
-          Sair da conta
-        </button>
-      </aside>
+        {/* Action Buttons */}
+        <div style={{ flexShrink: 0, display: "flex", gap: "12px", marginTop: isMobile ? "24px" : "0" }}>
+          {editando ? (
+            <>
+              <button onClick={() => setEditando(false)} style={{ padding: "10px 20px", backgroundColor: "transparent", border: "1px solid var(--color-border-default)", color: "var(--color-text-default)", borderRadius: "8px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
+              <button onClick={handleSalvar} disabled={salvando} style={{ padding: "10px 20px", backgroundColor: "var(--color-interactive-accent)", border: "none", color: "#fff", borderRadius: "8px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>{salvando ? "Salvando..." : "Salvar Perfil"}</button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setEditando(true)} style={{ padding: "10px 20px", backgroundColor: "var(--color-interactive-accent)", border: "none", color: "#fff", borderRadius: "8px", fontSize: "14px", fontWeight: 600, cursor: "pointer", transition: "opacity 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.opacity = "0.9"} onMouseLeave={(e) => e.currentTarget.style.opacity = "1"}>Edit Profile</button>
+              <button onClick={handleLogout} style={{ padding: "10px", backgroundColor: "transparent", border: "1px solid var(--color-border-default)", color: "var(--color-feedback-error)", borderRadius: "8px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.1)"} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"} title="Sair da conta">
+                <span className="material-symbols-outlined">logout</span>
+              </button>
+            </>
+          )}
+        </div>
+      </section>
 
-      {/* Conteúdo */}
-      <main>
-        <h2 className="heading-2" style={{ color: "var(--color-text-default)", marginBottom: "24px" }}>Meus Cursos</h2>
+      {/* 2. Statistics Grid */}
+      <section style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: "24px", marginBottom: "32px" }}>
+        {[
+          { label: "Horas de Estudo", value: `${totalAulasAssistidas * 2}h`, icon: "schedule" },
+          { label: "Cursos Completados", value: cursosCompletados, icon: "menu_book" },
+          { label: "Certificados", value: cursosCompletados, icon: "workspace_premium" },
+        ].map((stat, i) => (
+          <div key={i} style={{ backgroundColor: "var(--color-background-secondary)", padding: "24px", borderRadius: "6px", border: "1px solid var(--color-border-default)", display: "flex", alignItems: "center", gap: "16px" }}>
+            <div style={{ width: "48px", height: "48px", backgroundColor: "rgba(124,58,237,0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-interactive-accent)" }}>
+              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>{stat.icon}</span>
+            </div>
+            <div>
+              <p style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-subtle)", fontWeight: 600, marginBottom: "4px" }}>{stat.label}</p>
+              <p style={{ fontSize: "32px", fontWeight: 700, fontFamily: "var(--font-family-heading)", color: "var(--color-text-default)", lineHeight: 1.2 }}>{stat.value}</p>
+            </div>
+          </div>
+        ))}
+      </section>
 
-        {carregandoCursos ? (
-          <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
-            <div className="spinner" />
-          </div>
-        ) : cursos.length === 0 ? (
-          <div style={{
-            textAlign: "center", padding: "60px",
-            backgroundColor: "var(--color-background-secondary)",
-            border: "1px solid var(--color-border-default)",
-            borderRadius: "var(--border-radius-large)",
-          }}>
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-subtle)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: "16px" }}>
-              <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            <p className="body-default" style={{ color: "var(--color-text-subtle)", marginBottom: "16px" }}>
-              Você ainda não está matriculado em nenhum curso.
-            </p>
-            <button
-              onClick={() => router.push("/app/cursos")}
-              style={{
-                padding: "10px 24px",
-                backgroundColor: "var(--color-interactive-accent)",
-                color: "#fff", border: "none",
-                borderRadius: "var(--border-radius-pill)",
-                cursor: "pointer", fontSize: "14px", fontWeight: 600,
-              }}
-            >
-              Explorar Cursos
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "20px" }}>
-            {cursos.map((curso) => (
-              <CourseCard
-                key={curso.id}
-                curso={curso}
-                onClick={() => router.push(`/app/curso/detalhes?id=${curso.id}`)}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Minhas Candidaturas */}
-        <h2 className="heading-2" style={{ color: "var(--color-text-default)", marginBottom: "24px", marginTop: "40px" }}>Minhas Candidaturas</h2>
-
-        {carregandoCandidaturas ? (
-          <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
-            <div className="spinner" />
-          </div>
-        ) : candidaturas.length === 0 ? (
-          <div style={{
-            textAlign: "center", padding: "48px",
-            backgroundColor: "var(--color-background-secondary)",
-            border: "1px solid var(--color-border-default)",
-            borderRadius: "var(--border-radius-large)",
-          }}>
-            <p className="body-default" style={{ color: "var(--color-text-subtle)", marginBottom: "16px" }}>
-              Você ainda não se candidatou a nenhum projeto.
-            </p>
-            <button
-              onClick={() => router.push("/app/projetos")}
-              style={{
-                padding: "10px 24px",
-                backgroundColor: "var(--color-interactive-accent)",
-                color: "#fff", border: "none",
-                borderRadius: "var(--border-radius-pill)",
-                cursor: "pointer", fontSize: "14px", fontWeight: 600,
-              }}
-            >
-              Ver Projetos
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            {candidaturas.map((cand) => {
-              const cs = CAND_STATUS[cand.status] || CAND_STATUS.pendente;
-              return (
-                <div
-                  key={cand.id}
-                  style={{
-                    backgroundColor: "var(--color-background-secondary)",
-                    border: "1px solid var(--color-border-default)",
-                    borderRadius: "var(--border-radius-large)",
-                    padding: "16px 20px",
-                    display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px",
-                    cursor: "pointer",
-                  }}
-                  onClick={() => router.push(`/app/projetos/detalhes?id=${cand.projetoId}`)}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = "var(--color-interactive-accent)"}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--color-border-default)"}
-                >
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ color: "var(--color-text-default)", fontWeight: 600, fontSize: "14px", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {projetos[cand.projetoId] || "Projeto"}
-                    </p>
-                    <p style={{ color: "var(--color-text-subtle)", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {cand.mensagem}
-                    </p>
+      {/* 3. Progress & Achievements Grid */}
+      <section style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "2fr 1fr", gap: "32px" }}>
+        
+        {/* Lado Esquerdo: Progresso */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+          <div>
+            <h2 style={{ fontSize: "24px", fontWeight: 700, fontFamily: "var(--font-family-heading)", color: "var(--color-text-default)", marginBottom: "16px", paddingBottom: "12px", borderBottom: "1px solid var(--color-border-default)" }}>Current Progress</h2>
+            
+            {carregandoCursos ? (
+              <div className="spinner" style={{ margin: "20px auto" }} />
+            ) : cursosProgresso.length === 0 ? (
+              <p style={{ color: "var(--color-text-subtle)", marginTop: "12px" }}>Você ainda não começou nenhum curso.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                {cursosProgresso.map(curso => (
+                  <div key={curso.id} style={{ backgroundColor: "var(--color-background-secondary)", padding: "24px", borderRadius: "6px", border: "1px solid var(--color-border-default)", transition: "border-color 0.2s", cursor: "pointer" }} onClick={() => router.push(`/app/assistir?cursoId=${curso.id}`)} onMouseEnter={(e) => e.currentTarget.style.borderColor = "var(--color-interactive-accent)"} onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--color-border-default)"}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "16px" }}>
+                      <div>
+                        <h3 style={{ fontSize: "18px", fontWeight: 600, color: "var(--color-text-default)", marginBottom: "4px" }}>{curso.titulo}</h3>
+                        <p style={{ fontSize: "14px", color: "var(--color-text-subtle)" }}>{curso.aulasAssistidas} de {curso.totalAulas} aulas concluídas</p>
+                      </div>
+                      <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-interactive-accent)" }}>{curso.pct}%</span>
+                    </div>
+                    <div style={{ height: "8px", width: "100%", backgroundColor: "rgba(255,255,255,0.05)", borderRadius: "99px", overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${curso.pct}%`, background: "linear-gradient(90deg, #6d3bd7 0%, #a078ff 100%)", borderRadius: "99px", transition: "width 0.5s ease" }} />
+                    </div>
                   </div>
-                  <span style={{
-                    fontSize: "12px", fontWeight: 600, padding: "4px 12px",
-                    borderRadius: "var(--border-radius-pill)",
-                    backgroundColor: cs.bg, color: cs.color,
-                    whiteSpace: "nowrap", flexShrink: 0,
-                  }}>
-                    {cs.label}
-                  </span>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </main>
+
+          <div>
+            <h2 style={{ fontSize: "24px", fontWeight: 700, fontFamily: "var(--font-family-heading)", color: "var(--color-text-default)", marginBottom: "16px", paddingBottom: "12px", borderBottom: "1px solid var(--color-border-default)", marginTop: "16px" }}>Minhas Candidaturas</h2>
+            {carregandoCandidaturas ? (
+              <div className="spinner" style={{ margin: "20px auto" }} />
+            ) : candidaturas.length === 0 ? (
+              <p style={{ color: "var(--color-text-subtle)", marginTop: "12px" }}>Nenhuma candidatura enviada aos projetos da Lúmina.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                {candidaturas.map((cand) => {
+                  const cs = CAND_STATUS[cand.status] || CAND_STATUS.pendente;
+                  return (
+                    <div key={cand.id} onClick={() => router.push(`/app/projetos/detalhes?id=${cand.projetoId}`)} style={{ backgroundColor: "var(--color-background-secondary)", border: "1px solid var(--color-border-default)", borderRadius: "6px", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", cursor: "pointer", transition: "border-color 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.borderColor = "var(--color-interactive-accent)"} onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--color-border-default)"}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ color: "var(--color-text-default)", fontWeight: 600, fontSize: "15px", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{projetos[cand.projetoId] || "Projeto"}</p>
+                        <p style={{ color: "var(--color-text-subtle)", fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cand.mensagem}</p>
+                      </div>
+                      <span style={{ fontSize: "12px", fontWeight: 600, padding: "4px 12px", borderRadius: "99px", backgroundColor: cs.bg, color: cs.color, whiteSpace: "nowrap" }}>{cs.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Lado Direito: Conquistas (Achievements) */}
+        <div>
+          <h2 style={{ fontSize: "24px", fontWeight: 700, fontFamily: "var(--font-family-heading)", color: "var(--color-text-default)", marginBottom: "16px", paddingBottom: "12px", borderBottom: "1px solid var(--color-border-default)" }}>Recent Achievements</h2>
+          <div style={{ backgroundColor: "var(--color-background-secondary)", padding: "24px", borderRadius: "6px", border: "1px solid var(--color-border-default)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+            
+            {/* Ach 1 */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px", backgroundColor: "rgba(0,0,0,0.2)", borderRadius: "8px", textAlign: "center", gap: "12px", border: "1px solid rgba(255,255,255,0.03)" }}>
+              <div style={{ width: "56px", height: "56px", backgroundColor: "rgba(245, 158, 11, 0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#fbbf24" }}>
+                <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>emoji_events</span>
+              </div>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-text-default)", lineHeight: 1.2 }}>Membro Lúmina</span>
+            </div>
+
+            {/* Ach 2 */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px", backgroundColor: "rgba(0,0,0,0.2)", borderRadius: "8px", textAlign: "center", gap: "12px", border: "1px solid rgba(255,255,255,0.03)", opacity: cursosCompletados > 0 ? 1 : 0.4 }}>
+              <div style={{ width: "56px", height: "56px", backgroundColor: "rgba(16, 185, 129, 0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#34d399" }}>
+                <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>verified</span>
+              </div>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-text-default)", lineHeight: 1.2 }}>{cursosCompletados > 0 ? "Formado" : "Explorador"}</span>
+            </div>
+
+            {/* Ach 3 */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px", backgroundColor: "rgba(0,0,0,0.2)", borderRadius: "8px", textAlign: "center", gap: "12px", border: "1px solid rgba(255,255,255,0.03)", opacity: totalAulasAssistidas >= 10 ? 1 : 0.4 }}>
+              <div style={{ width: "56px", height: "56px", backgroundColor: "rgba(59, 130, 246, 0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#60a5fa" }}>
+                <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>local_fire_department</span>
+              </div>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-text-default)", lineHeight: 1.2 }}>Focado (10+ Aulas)</span>
+            </div>
+
+            {/* Ach 4 */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px", backgroundColor: "rgba(0,0,0,0.2)", borderRadius: "8px", textAlign: "center", gap: "12px", border: "1px solid rgba(255,255,255,0.03)", opacity: skills.length > 0 ? 1 : 0.4 }}>
+              <div style={{ width: "56px", height: "56px", backgroundColor: "rgba(244, 63, 94, 0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#fb7185" }}>
+                <span className="material-symbols-outlined" style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1" }}>palette</span>
+              </div>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-text-default)", lineHeight: 1.2 }}>Multi-skill</span>
+            </div>
+
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

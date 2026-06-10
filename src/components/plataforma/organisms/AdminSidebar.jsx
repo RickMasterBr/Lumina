@@ -6,11 +6,16 @@ import { usePathname, useRouter } from "next/navigation";
 const LINKS = [
   { href: "/app/admin", label: "Dashboard", exact: true },
   { href: "/app/admin/cursos", label: "Cursos" },
+  { href: "/app/admin/trilhas", label: "Trilhas" },
   { href: "/app/admin/podcast", label: "Podcast" },
   { href: "/app/admin/mentoria", label: "Mentoria", exact: true },
   { href: "/app/admin/mentoria/solicitacoes", label: "Solicitações", sub: true },
   { href: "/app/admin/projetos", label: "Projetos", exact: true },
   { href: "/app/admin/projetos/candidaturas", label: "Candidaturas", sub: true },
+  { href: "/app/admin/validacao", label: "Validação", sub: true },
+  { href: "/app/admin/usuarios", label: "Usuários" },
+  { href: "/app/admin/moderacao", label: "Moderação" },
+  { href: "/app/admin/relatorios", label: "Relatórios" },
 ];
 
 export default function AdminSidebar({ onLinkClick }) {
