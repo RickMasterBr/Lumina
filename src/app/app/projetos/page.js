@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import ProjectCard from "@/components/plataforma/organisms/ProjectCard";
+import useMobile from "@/hooks/useMobile";
 
 const STATUS_CONFIG = {
   aberto: { label: "Aberto", bg: "rgba(0,191,165,0.15)", color: "var(--color-feedback-success)" },
@@ -14,6 +15,8 @@ const STATUS_CONFIG = {
 const STATUS_FILTROS = ["Todos", "aberto", "em_andamento", "concluido"];
 
 export default function ProjetosPage() {
+  const isMobile = useMobile();
+  const [showFilters, setShowFilters] = useState(false);
   const [projetos, setProjetos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
@@ -46,71 +49,104 @@ export default function ProjetosPage() {
   });
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: "32px" }}>
+    <div style={{ 
+      display: "flex", 
+      flexDirection: isMobile ? "column" : "row", 
+      gap: "32px",
+      width: "100%"
+    }}>
+      {/* Botão de Filtros no Mobile */}
+      {isMobile && (
+        <button 
+          onClick={() => setShowFilters(!showFilters)}
+          style={{
+            width: "100%", padding: "12px", 
+            backgroundColor: "var(--color-background-secondary)",
+            border: "1px solid var(--color-border-default)", borderRadius: "8px",
+            color: "var(--color-text-default)", fontSize: "14px", fontWeight: 600,
+            display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
+            cursor: "pointer", transition: "all 0.2s"
+          }}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: "20px" }}>filter_list</span>
+          {showFilters ? "Ocultar Filtros" : "Mostrar Filtros"}
+        </button>
+      )}
+
       {/* Sidebar filtros */}
-      <aside>
-        <h2 style={{ fontFamily: "var(--font-family-heading)", fontSize: "18px", fontWeight: 700, color: "var(--color-text-default)", marginBottom: "20px" }}>Filtros</h2>
+      {(!isMobile || showFilters) && (
+        <aside style={{
+          width: isMobile ? "100%" : "240px",
+          flexShrink: 0,
+          boxSizing: "border-box",
+          padding: isMobile ? "20px" : "0",
+          backgroundColor: isMobile ? "var(--color-background-secondary)" : "transparent",
+          border: isMobile ? "1px solid var(--color-border-default)" : "none",
+          borderRadius: isMobile ? "8px" : "0",
+        }}>
+          <h2 style={{ fontFamily: "var(--font-family-heading)", fontSize: "18px", fontWeight: 700, color: "var(--color-text-default)", marginBottom: "20px" }}>Filtros</h2>
 
-        <div style={{ marginBottom: "20px" }}>
-          <input
-            type="text"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar projetos..."
-            style={{
-              width: "100%", padding: "10px 14px",
-              backgroundColor: "var(--color-background-secondary)",
-              border: "1px solid var(--color-border-default)",
-              borderRadius: "6px",
-              color: "var(--color-text-default)",
-              fontSize: "14px", outline: "none", boxSizing: "border-box",
-            }}
-          />
-        </div>
+          <div style={{ marginBottom: "20px" }}>
+            <input
+              type="text"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar projetos..."
+              style={{
+                width: "100%", padding: "10px 14px",
+                backgroundColor: "var(--color-background-secondary)",
+                border: "1px solid var(--color-border-default)",
+                borderRadius: "6px",
+                color: "var(--color-text-default)",
+                fontSize: "14px", outline: "none", boxSizing: "border-box",
+              }}
+            />
+          </div>
 
-        <div style={{ marginBottom: "20px" }}>
-          <h4 style={{ color: "var(--color-text-subtle)", fontSize: "13px", fontWeight: 600, marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Status
-          </h4>
-          {STATUS_FILTROS.map((s) => (
-            <label key={s} style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", cursor: "pointer" }}>
-              <input
-                type="radio"
-                name="status"
-                value={s}
-                checked={statusFiltro === s}
-                onChange={() => setStatusFiltro(s)}
-                style={{ accentColor: "var(--color-interactive-accent)" }}
-              />
-              <span style={{ color: "var(--color-text-default)", fontSize: "14px" }}>
-                {s === "Todos" ? "Todos" : STATUS_CONFIG[s]?.label || s}
-              </span>
-            </label>
-          ))}
-        </div>
+          <div style={{ marginBottom: "20px" }}>
+            <h4 style={{ color: "var(--color-text-subtle)", fontSize: "13px", fontWeight: 600, marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              Status
+            </h4>
+            {STATUS_FILTROS.map((s) => (
+              <label key={s} style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", cursor: "pointer" }}>
+                <input
+                  type="radio"
+                  name="status"
+                  value={s}
+                  checked={statusFiltro === s}
+                  onChange={() => setStatusFiltro(s)}
+                  style={{ accentColor: "var(--color-interactive-accent)" }}
+                />
+                <span style={{ color: "var(--color-text-default)", fontSize: "14px" }}>
+                  {s === "Todos" ? "Todos" : STATUS_CONFIG[s]?.label || s}
+                </span>
+              </label>
+            ))}
+          </div>
 
-        <div>
-          <h4 style={{ color: "var(--color-text-subtle)", fontSize: "13px", fontWeight: 600, marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Categoria
-          </h4>
-          {categorias.map((cat) => (
-            <label key={cat} style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", cursor: "pointer" }}>
-              <input
-                type="radio"
-                name="categoria"
-                value={cat}
-                checked={categoriaFiltro === cat}
-                onChange={() => setCategoriaFiltro(cat)}
-                style={{ accentColor: "var(--color-interactive-accent)" }}
-              />
-              <span style={{ color: "var(--color-text-default)", fontSize: "14px" }}>{cat}</span>
-            </label>
-          ))}
-        </div>
-      </aside>
+          <div>
+            <h4 style={{ color: "var(--color-text-subtle)", fontSize: "13px", fontWeight: 600, marginBottom: "10px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              Categoria
+            </h4>
+            {categorias.map((cat) => (
+              <label key={cat} style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", cursor: "pointer" }}>
+                <input
+                  type="radio"
+                  name="categoria"
+                  value={cat}
+                  checked={categoriaFiltro === cat}
+                  onChange={() => setCategoriaFiltro(cat)}
+                  style={{ accentColor: "var(--color-interactive-accent)" }}
+                />
+                <span style={{ color: "var(--color-text-default)", fontSize: "14px" }}>{cat}</span>
+              </label>
+            ))}
+          </div>
+        </aside>
+      )}
 
       {/* Resultados */}
-      <main>
+      <main style={{ flex: 1, minWidth: 0, width: "100%" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "28px" }}>
           <h1 style={{ fontFamily: "var(--font-family-heading)", fontSize: "32px", fontWeight: 700, color: "var(--color-text-default)", letterSpacing: "-0.02em" }}>Projetos</h1>
           <span className="body-small" style={{ color: "var(--color-text-subtle)" }}>
@@ -127,7 +163,7 @@ export default function ProjetosPage() {
             <p className="body-default">Nenhum projeto encontrado.</p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "24px", paddingBottom: "60px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? "100%" : "280px"}, 1fr))`, gap: "24px", paddingBottom: "60px" }}>
             {projetosFiltrados.map((projeto) => (
               <ProjectCard key={projeto.id} projeto={projeto} />
             ))}

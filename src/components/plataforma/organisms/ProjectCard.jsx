@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import useMobile from "@/hooks/useMobile";
 
 const STATUS_CONFIG = {
   aberto: { label: "Aberto", bg: "rgba(0,191,165,0.15)", color: "var(--color-feedback-success)" },
@@ -11,6 +12,7 @@ const STATUS_CONFIG = {
 
 export default function ProjectCard({ projeto }) {
   const router = useRouter();
+  const isMobile = useMobile();
   const [hovered, setHovered] = useState(false);
   const st = STATUS_CONFIG[projeto.status] || STATUS_CONFIG.concluido;
 
@@ -22,22 +24,22 @@ export default function ProjectCard({ projeto }) {
       onMouseLeave={() => setHovered(false)}
       style={{
         position: "relative",
-        zIndex: hovered ? 10 : 1,
+        zIndex: (!isMobile && hovered) ? 10 : 1,
         borderRadius: "6px",
         cursor: "pointer",
       }}
     >
       <div style={{
         backgroundColor: "var(--color-background-secondary)",
-        border: `1px solid ${hovered ? "var(--color-interactive-accent)" : "var(--color-border-default)"}`,
+        border: `1px solid ${(!isMobile && hovered) ? "var(--color-interactive-accent)" : "var(--color-border-default)"}`,
         borderRadius: "6px",
         display: "flex", flexDirection: "column",
         position: "relative",
-        transform: hovered ? "scale(1.08)" : "scale(1)",
+        transform: (!isMobile && hovered) ? "scale(1.04)" : "scale(1)",
         transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
-        transitionDelay: hovered ? "0.4s" : "0s",
-        boxShadow: hovered ? "0 20px 40px rgba(0,0,0,0.6)" : "none",
-        overflow: "visible",
+        transitionDelay: (!isMobile && hovered) ? "0.4s" : "0s",
+        boxShadow: (!isMobile && hovered) ? "0 20px 40px rgba(0,0,0,0.6)" : "none",
+        overflow: isMobile ? "hidden" : "visible",
       }}>
         {/* Base */}
         <div style={{ overflow: "hidden", borderRadius: "6px 6px 0 0" }} onClick={onClick}>
@@ -104,42 +106,44 @@ export default function ProjectCard({ projeto }) {
         </div>
 
         {/* Gaveta Suspensa (Pop-up Hover) */}
-        <div style={{
-          position: "absolute",
-          top: "100%",
-          left: "-1px", right: "-1px",
-          backgroundColor: "var(--color-background-secondary)",
-          borderLeft: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
-          borderRight: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
-          borderBottom: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
-          borderTop: "none",
-          borderRadius: "0 0 6px 6px",
-          padding: hovered ? "16px" : "0 16px",
-          maxHeight: hovered ? "200px" : "0",
-          opacity: hovered ? 1 : 0,
-          visibility: hovered ? "visible" : "hidden",
-          transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
-          transitionDelay: hovered ? "0.4s" : "0s",
-          boxShadow: hovered ? "0 20px 40px rgba(0,0,0,0.6)" : "none",
-          overflow: "hidden",
-          zIndex: 1,
-        }}>
-          <p style={{ margin: "0 0 16px", fontSize: "13px", lineHeight: 1.5, color: "var(--color-text-subtle)", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-            {projeto.descricao || "Este projeto oferece uma excelente oportunidade para aplicar seus conhecimentos em um cenário real e enriquecer seu portfólio."}
-          </p>
-          <button onClick={onClick} style={{
-            width: "100%", padding: "10px",
-            backgroundColor: "var(--color-interactive-accent)",
-            color: "#fff", border: "none", borderRadius: "6px",
-            fontSize: "14px", fontWeight: 600, cursor: "pointer",
-            transition: "opacity 0.2s"
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.opacity = "0.8"}
-          onMouseLeave={(e) => e.currentTarget.style.opacity = "1"}
-          >
-            Ver Detalhes do Projeto
-          </button>
-        </div>
+        {!isMobile && (
+          <div style={{
+            position: "absolute",
+            top: "100%",
+            left: "-1px", right: "-1px",
+            backgroundColor: "var(--color-background-secondary)",
+            borderLeft: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
+            borderRight: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
+            borderBottom: `1px solid ${hovered ? "var(--color-interactive-accent)" : "transparent"}`,
+            borderTop: "none",
+            borderRadius: "0 0 6px 6px",
+            padding: hovered ? "16px" : "0 16px",
+            maxHeight: hovered ? "200px" : "0",
+            opacity: hovered ? 1 : 0,
+            visibility: hovered ? "visible" : "hidden",
+            transition: "all 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
+            transitionDelay: hovered ? "0.4s" : "0s",
+            boxShadow: hovered ? "0 20px 40px rgba(0,0,0,0.6)" : "none",
+            overflow: "hidden",
+            zIndex: 1,
+          }}>
+            <p style={{ margin: "0 0 16px", fontSize: "13px", lineHeight: 1.5, color: "var(--color-text-subtle)", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+              {projeto.descricao || "Este projeto oferece uma excelente oportunidade para aplicar seus conhecimentos em um cenário real e enriquecer seu portfólio."}
+            </p>
+            <button onClick={onClick} style={{
+              width: "100%", padding: "10px",
+              backgroundColor: "var(--color-interactive-accent)",
+              color: "#fff", border: "none", borderRadius: "6px",
+              fontSize: "14px", fontWeight: 600, cursor: "pointer",
+              transition: "opacity 0.2s"
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.opacity = "0.8"}
+            onMouseLeave={(e) => e.currentTarget.style.opacity = "1"}
+            >
+              Ver Detalhes do Projeto
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );
